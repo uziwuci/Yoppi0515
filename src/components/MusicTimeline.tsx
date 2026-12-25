@@ -30,7 +30,7 @@ export function MusicTimeline({
         <h2 className="font-editorial-serif text-[27px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[36px]">
           {t.timelineTitle}
         </h2>
-        <p className="max-w-xl text-[13px] leading-[1.85] tracking-[0.04em] text-[var(--ink-secondary)]">
+        <p className="font-editorial-serif max-w-xl text-[13.5px] leading-[1.85] tracking-[0.04em] text-[var(--ink-secondary)]">
           {t.timelineLead}
         </p>
       </div>
@@ -59,7 +59,7 @@ export function MusicTimeline({
                   backgroundColor: theme === 'valigia' ? '#3D6E8F' : 'var(--surface-page)',
                 }}
               />
-              <p className="font-editorial-num pb-4 text-[12px] font-medium tracking-[0.16em] text-[var(--ink-muted)] md:pl-5">
+              <p className="font-editorial-num pb-4 text-[13px] font-medium tracking-[0.16em] text-[var(--ink-muted)] md:pl-5">
                 2023.03.08
               </p>
               <button
@@ -79,7 +79,7 @@ export function MusicTimeline({
                   <p className="font-display-serif mt-0.5 text-[21px] tracking-[0.04em] text-[var(--ink-primary)]">
                     {valigia.title}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="font-editorial-serif mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
                     {valigia.conceptTitle[lang]}
                   </p>
                 </div>
@@ -97,7 +97,7 @@ export function MusicTimeline({
                   backgroundColor: theme === 'fluctus' ? '#147FA8' : 'var(--surface-page)',
                 }}
               />
-              <p className="font-editorial-num pb-4 text-[12px] font-medium tracking-[0.16em] text-[var(--ink-muted)] md:pl-5">
+              <p className="font-editorial-num pb-4 text-[13px] font-medium tracking-[0.16em] text-[var(--ink-muted)] md:pl-5">
                 2025.04.30
               </p>
               <button
@@ -117,7 +117,7 @@ export function MusicTimeline({
                   <p className="font-display-serif mt-0.5 text-[22px] italic tracking-[0.04em] text-[var(--ink-primary)]">
                     {fluctus.title}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="font-editorial-serif mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
                     {fluctus.conceptTitle[lang]}
                   </p>
                 </div>
@@ -132,7 +132,7 @@ export function MusicTimeline({
                 aria-hidden="true"
                 className="absolute top-[14px] left-[3px] h-2.5 w-2.5 rounded-full border border-[var(--accent-primary)] bg-[var(--accent-sky)] md:left-0"
               />
-              <p className="font-editorial-num pb-4 text-[12px] font-medium tracking-[0.16em] text-[var(--accent-primary)] md:pl-5">
+              <p className="font-editorial-num pb-4 text-[13px] font-medium tracking-[0.16em] text-[var(--accent-primary)] md:pl-5">
                 2027.05.15
               </p>
               <button
@@ -153,7 +153,7 @@ export function MusicTimeline({
                   <p className="font-display-serif mt-0.5 text-[21px] tracking-[0.04em] text-[#0C2A40]">
                     {t.timelineSpecialDateTitle}
                   </p>
-                  <p className="mt-1 inline-flex items-center gap-1 text-[11.5px] font-medium text-[#147FA8]">
+                  <p className="font-editorial-serif mt-1 inline-flex items-center gap-1 text-[12px] font-medium tracking-[0.03em] text-[#147FA8]">
                     <span>{t.timelineSpecialCta}</span>
                     <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
                   </p>

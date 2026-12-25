@@ -2,14 +2,20 @@ import type { CardPreviewTarget, Lang } from '../types';
 import { formatShortDate, formatWishNumber } from './time';
 
 const DISPLAY_FONT =
-  '"Cormorant Garamond", "Shippori Mincho", Georgia, serif';
+  '"Cormorant Garamond", "Shippori Mincho", "Noto Serif SC", Georgia, serif';
 const ART_FONT =
-  '"Kaisei Decol", "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif';
+  '"Kaisei Decol", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif';
 const SCRIPT_FONT = '"Pinyon Script", Georgia, serif';
-const SERIF_FONT =
-  '"Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", Georgia, serif';
+const SERIF_FONT_JA =
+  '"Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", Georgia, serif';
+const SERIF_FONT_ZH =
+  '"Noto Serif SC", "Shippori Mincho", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif';
 const SANS_FONT =
-  '"DM Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "PingFang SC", "Microsoft YaHei", sans-serif';
+  '"DM Sans", "Noto Serif SC", "Shippori Mincho", sans-serif';
+
+function getSerifFont(lang: Lang): string {
+  return lang === 'zh' ? SERIF_FONT_ZH : SERIF_FONT_JA;
+}
 
 type WaxPalette = 'aqua' | 'lavender' | 'champagne' | 'midnight-aqua';
 
@@ -832,7 +838,7 @@ export function renderCommemorativeCard(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.ink;
-    ctx.font = `500 30px ${SERIF_FONT}`;
+    ctx.font = `500 30px ${getSerifFont(lang)}`;
     ctx.fillText(
       lang === 'ja' ? '05.15 タイムカプセル' : '05.15 时间胶囊',
       innerX + envW / 2,
@@ -840,7 +846,7 @@ export function renderCommemorativeCard(
     );
 
     ctx.fillStyle = palette.muted;
-    ctx.font = `400 20px ${SANS_FONT}`;
+    ctx.font = `400 20px ${getSerifFont(lang)}`;
     ctx.fillText(
       lang === 'ja'
         ? '2027.05.15 00:00 自動開封'
@@ -858,7 +864,7 @@ export function renderCommemorativeCard(
       const fontSize = charLen <= 16 ? 52 : 44;
       const lineHeight = charLen <= 16 ? 82 : 72;
       ctx.save();
-      ctx.font = `400 ${fontSize}px ${SERIF_FONT}`;
+      ctx.font = `400 ${fontSize}px ${getSerifFont(lang)}`;
       const lines = wrapEditorialText(ctx, effectiveMessage, msgMaxWidth - 40, 4);
       const blockHeight = (lines.length - 1) * lineHeight;
       const centerX = innerX + msgMaxWidth / 2;
@@ -898,7 +904,7 @@ export function renderCommemorativeCard(
       const fontSize = isMedium ? 38 : 34;
       const lineHeight = isMedium ? 64 : 58;
       ctx.save();
-      ctx.font = `400 ${fontSize}px ${SERIF_FONT}`;
+      ctx.font = `400 ${fontSize}px ${getSerifFont(lang)}`;
       const lines = wrapEditorialText(ctx, effectiveMessage, msgMaxWidth, 9);
       const blockHeight = lines.length * lineHeight;
       const startY = isMedium
@@ -942,7 +948,7 @@ export function renderCommemorativeCard(
   ctx.fillText('FROM', innerX, sigY);
 
   ctx.fillStyle = palette.ink;
-  ctx.font = `500 34px ${SERIF_FONT}`;
+  ctx.font = `500 34px ${getSerifFont(lang)}`;
   ctx.fillText(target.nickname, innerX, sigY + 46);
 
   if (target.skin === 'valigia') {
@@ -999,17 +1005,18 @@ export function renderCommemorativeCard(
   ctx.save();
   ctx.textAlign = 'left';
   ctx.fillStyle = palette.accent;
-  ctx.font = `500 26px ${SANS_FONT}`;
+  ctx.font = `500 26px ${getSerifFont(lang)}`;
   ctx.fillText('#青山吉能生誕祭2027', innerX, footerLineY + 76);
 
   ctx.fillStyle = palette.muted;
   ctx.font = `400 20px ${SANS_FONT}`;
-  ctx.fillText('yoppi0515.dpdns.org', innerX, footerLineY + 116);
+  ctx.fillText('yoppi0515.eu.cc', innerX, footerLineY + 116);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = palette.muted;
   ctx.font = `400 16px ${SANS_FONT}`;
   ctx.fillText('2027.05.15 00:00', innerRight, footerLineY + 76);
+  ctx.font = `400 16px ${getSerifFont(lang)}`;
   ctx.fillText(
     lang === 'ja' ? '非公式ファン記念カード' : '非官方粉丝纪念卡',
     innerRight,

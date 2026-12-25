@@ -314,7 +314,7 @@ function AlbumCard({
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] tracking-[0.1em] text-[var(--ink-muted)]">
+              <p className="font-editorial-meta mt-3 text-[11px] tracking-[0.1em] text-[var(--ink-muted)]">
                 {album.label} · {album.catalogNo}
               </p>
             </div>

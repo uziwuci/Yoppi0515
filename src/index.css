@@ -35,7 +35,7 @@
 @font-face {
   font-family: "Shippori Mincho";
   src: url("/fonts/shippori-mincho-regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 300 400;
   font-style: normal;
   font-display: swap;
 }
@@ -43,7 +43,23 @@
 @font-face {
   font-family: "Shippori Mincho";
   src: url("/fonts/shippori-mincho-medium.woff2") format("woff2");
-  font-weight: 500;
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/noto-serif-sc-regular.woff2") format("woff2");
+  font-weight: 300 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/noto-serif-sc-medium.woff2") format("woff2");
+  font-weight: 500 700;
   font-style: normal;
   font-display: swap;
 }
@@ -57,13 +73,13 @@
 }
 
 :root {
-  --font-art-title: "Kaisei Decol", "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif;
+  --font-art-title: "Kaisei Decol", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif;
   --font-script: "Pinyon Script", Georgia, serif;
-  --font-display: "Cormorant Garamond", "Shippori Mincho", "Yu Mincho", Georgia, serif;
-  --font-serif: "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Songti SC", "STSong", Georgia, serif;
-  --font-meta: "DM Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-sans: "DM Sans", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-user-body: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Cormorant Garamond", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", Georgia, serif;
+  --font-serif: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  --font-meta: "DM Sans", "Shippori Mincho", "Noto Serif SC", sans-serif;
+  --font-sans: var(--font-serif);
+  --font-user-body: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Default Theme: Fluctus (2nd Album TECI-1839) — Clear sky porcelain, blush-pink frame, aqua light */
@@ -127,11 +143,19 @@ html[data-theme="valigia"] {
     linear-gradient(180deg, #FAF8F3 0%, #F5F1E7 55%, #FAF8F3 100%);
 }
 
+html[lang="zh-CN"] {
+  --font-display: "Cormorant Garamond", "Noto Serif SC", "Shippori Mincho", "Songti SC", "STSong", Georgia, serif;
+  --font-serif: "Noto Serif SC", "Shippori Mincho", "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+  --font-meta: "DM Sans", "Noto Serif SC", "Shippori Mincho", sans-serif;
+  --font-sans: var(--font-serif);
+  --font-user-body: "Noto Serif SC", "Shippori Mincho", "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+}
+
 html {
   scroll-behavior: smooth;
   background-color: var(--surface-page);
   color: var(--ink-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

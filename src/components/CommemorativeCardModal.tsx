@@ -38,6 +38,9 @@ export function CommemorativeCardModal({
             document.fonts.load('400 72px "Cormorant Garamond"'),
             document.fonts.load('400 44px "Pinyon Script"'),
             document.fonts.load('400 36px "Shippori Mincho"'),
+            document.fonts.load('500 36px "Shippori Mincho"'),
+            document.fonts.load('400 36px "Noto Serif SC"'),
+            document.fonts.load('500 36px "Noto Serif SC"'),
             document.fonts.load('500 20px "DM Sans"'),
             document.fonts.ready,
           ]);

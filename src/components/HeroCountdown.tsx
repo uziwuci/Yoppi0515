@@ -69,7 +69,7 @@ function RotatingSealSvg({
           fontSize="7.4"
           fontWeight="500"
           letterSpacing="2.3"
-          fontFamily="sans-serif"
+          fontFamily='"DM Sans", sans-serif'
         >
           <textPath href="#yoppiSealCircle" startOffset="0%">
             YOSHINO AOYAMA · 05.15 · SPECIAL ·
@@ -231,7 +231,7 @@ export function HeroCountdown({
             label="COUNTDOWN"
             invert={isCelebration}
           />
-          <p className={`text-[9.5px] tracking-[0.2em] uppercase sm:text-[10.5px] ${labelInkClass}`}>
+          <p className={`font-editorial-meta text-[9.5px] tracking-[0.2em] uppercase sm:text-[10.5px] ${labelInkClass}`}>
             {!isCelebration && theme === 'valigia'
               ? 'TYO 35°41′N · FLIGHT 0515'
               : isCelebration
@@ -506,7 +506,7 @@ export function HeroCountdown({
         <a
           href="#discography"
           aria-label="Scroll to discography"
-          className={`inline-flex min-h-[36px] items-center gap-1.5 text-[10px] tracking-[0.24em] transition-opacity hover:opacity-100 ${labelInkClass}`}
+          className={`font-editorial-meta inline-flex min-h-[36px] items-center gap-1.5 text-[10px] tracking-[0.24em] transition-opacity hover:opacity-100 ${labelInkClass}`}
         >
           <span>SCROLL</span>
           <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />

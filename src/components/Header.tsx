@@ -119,7 +119,11 @@ export function Header({
                 backgroundColor: theme === 'fluctus' ? '#7CC8E8' : '#D6CCE8',
               }}
             />
-            <span className="hidden sm:inline">
+            <span
+              className={`font-display-serif hidden text-[13px] tracking-[0.04em] sm:inline ${
+                theme === 'fluctus' ? 'italic' : ''
+              }`}
+            >
               {theme === 'fluctus' ? 'Fluctus' : 'la valigia'}
             </span>
           </button>
@@ -129,7 +133,7 @@ export function Header({
             type="button"
             onClick={onToggleLang}
             aria-label="Toggle Japanese / Chinese"
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.12em] transition-colors sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
+            className={`font-editorial-meta inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.12em] transition-colors sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
           >
             <Globe className="h-3.5 w-3.5 shrink-0 opacity-80" strokeWidth={1.5} />
             <span>

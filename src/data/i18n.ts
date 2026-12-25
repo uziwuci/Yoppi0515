@@ -283,7 +283,7 @@ export const COPY: Record<Lang, Dictionary> = {
     cardDownloadBtn: 'PNG画像を保存',
     cardShareXBtn: 'タグ付きでXにシェア',
     cardShareText: (num) =>
-      `青山吉能 2027 生誕祭に祝福を寄せました（NO.${num}）\n#青山吉能生誕祭2027\nhttps://yoppi0515.dpdns.org`,
+      `青山吉能 2027 生誕祭に祝福を寄せました（NO.${num}）\n#青山吉能生誕祭2027\nhttps://yoppi0515.eu.cc`,
     cardCloseBtn: '閉じる',
     cardSealedNotice: 'このタイムカプセルは05.15まで非公開です。あなたの送信直後のプレビューには控えとして本文が表示されます。',
     footerDisclaimer: '本サイトは個人による非公式ファンサイトです。関係者各位とは一切関係ございません。',
@@ -394,7 +394,7 @@ export const COPY: Record<Lang, Dictionary> = {
     cardDownloadBtn: '保存 PNG 纪念卡',
     cardShareXBtn: '带 Tag 分享到 X',
     cardShareText: (num) =>
-      `已在青山吉能 2027 生誕祭寄出祝福（NO.${num}）\n#青山吉能生誕祭2027\nhttps://yoppi0515.dpdns.org`,
+      `已在青山吉能 2027 生誕祭寄出祝福（NO.${num}）\n#青山吉能生誕祭2027\nhttps://yoppi0515.eu.cc`,
     cardCloseBtn: '关闭',
     cardSealedNotice: '该条时间胶囊在墙上将保持封存状态至 05.15 零点；你当前的纪念卡预览已保留完整正文以便留念。',
     footerDisclaimer: '本站为粉丝个人制作的非官方应援站，与官方及所属事务所无关。',

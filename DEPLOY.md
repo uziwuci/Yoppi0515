@@ -1,4 +1,4 @@
-# 部署指南 — yoppi0515.dpdns.org
+# 部署指南 — yoppi0515.eu.cc
 
 本项目采用 **Cloudflare Pages + Pages Functions + D1 数据库** 全栈同源架构，零海外第三方 CDN 依赖，针对中国内地与日本直连访问做了优化。
 
@@ -52,13 +52,13 @@ npx wrangler d1 execute yoppi0515-db --remote --file=./schema.sql
 ## 四、绑定自定义域名
 
 1. 进入 Pages 项目 → **Custom domains** → **Set up a custom domain**。
-2. 输入 `yoppi0515.dpdns.org` 并按提示完成 DNS 解析与 SSL 证书签发。
+2. 输入 `yoppi0515.eu.cc` 并按提示完成 DNS 解析与 SSL 证书签发。
 
 ---
 
 ## 五、上线后快速核验
 
-1. 访问 `https://yoppi0515.dpdns.org/api/stats`，应返回类似 JSON：
+1. 访问 `https://yoppi0515.eu.cc/api/stats`，应返回类似 JSON：
    ```json
    {
      "ok": true,
@@ -69,7 +69,7 @@ npx wrangler d1 execute yoppi0515-db --remote --file=./schema.sql
    }
    ```
 2. 正常页面底部应**不再显示** `Local Preview` 标识（仅在无后端 D1 环境的本地预览中自动降级显示）。
-3. 访问 `https://yoppi0515.dpdns.org/?preview=0515` 可提前预览零点 5 秒倒数、线香花火、主视觉变身与时间胶囊拆封效果。
+3. 访问 `https://yoppi0515.eu.cc/?preview=0515` 可提前预览零点 5 秒倒数、线香花火、主视觉变身与时间胶囊拆封效果。
 
 ---
 

@@ -16,7 +16,7 @@ export function Footer({ lang, isLocalPreview, onEnterPreview }: FooterProps) {
       <div className="mx-auto max-w-6xl px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-20 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
           <p className="font-editorial-num text-[14px] tracking-[0.2em] text-[var(--ink-primary)]">
-            05.15 · yoppi0515.dpdns.org
+            05.15 · yoppi0515.eu.cc
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-end">
@@ -33,7 +33,7 @@ export function Footer({ lang, isLocalPreview, onEnterPreview }: FooterProps) {
               <span
                 id="local-preview-badge"
                 title={t.footerLocalHint}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card-solid)] px-3 py-1 text-[10px] font-medium tracking-[0.12em] text-[var(--ink-muted)] uppercase"
+                className="font-editorial-meta inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card-solid)] px-3 py-1 text-[10px] font-medium tracking-[0.12em] text-[var(--ink-muted)] uppercase"
               >
                 <HardDrive className="h-3 w-3" strokeWidth={1.5} />
                 <span>{t.footerLocalBadge}</span>
