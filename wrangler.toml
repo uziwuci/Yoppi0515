@@ -1,0 +1,11 @@
+name = "yoppi0515"
+compatibility_date = "2025-05-01"
+pages_build_output_dir = "dist"
+
+# 仅用于本地 `npx wrangler pages dev` 调试参考。
+# 生产环境请在 Cloudflare Pages Dashboard -> Settings -> Functions -> D1 database bindings 中
+# 将变量名严格绑定为 DB。
+[[d1_databases]]
+binding = "DB"
+database_name = "yoppi0515-db"
+database_id = "00000000-0000-0000-0000-000000000000"

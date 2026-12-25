@@ -1,0 +1,347 @@
+import type {
+  CandleResponse,
+  CreateWishPayload,
+  CreateWishResponse,
+  LikeResponse,
+  StatsResponse,
+  WishItem,
+  WishSkin,
+  WishesResponse,
+} from '../types';
+import { createInitialMockState, type LocalDemoState, type StoredMockWish } from '../data/mockSeeds';
+import { BIRTHDAY_UTC_MS } from './time';
+
+const DEMO_STORAGE_KEY = 'yoppi0515_local_demo_v2';
+const LEGACY_DEMO_KEY = 'yoppi0515_local_demo_v1';
+const LIKED_STORAGE_KEY = 'yoppi0515_liked_wishes_v2';
+const LEGACY_LIKED_KEY = 'yoppi0515_liked_wishes_v1';
+
+let localPreviewMode = false;
+const modeListeners = new Set<(isLocal: boolean) => void>();
+
+export function isLocalPreviewMode(): boolean {
+  return localPreviewMode;
+}
+
+export function subscribeLocalPreviewMode(listener: (isLocal: boolean) => void): () => void {
+  modeListeners.add(listener);
+  listener(localPreviewMode);
+  return () => {
+    modeListeners.delete(listener);
+  };
+}
+
+function setLocalPreviewMode(active: boolean): void {
+  if (localPreviewMode !== active) {
+    localPreviewMode = active;
+    modeListeners.forEach((fn) => fn(active));
+  }
+}
+
+function loadDemoState(): LocalDemoState {
+  try {
+    window.localStorage.removeItem(LEGACY_DEMO_KEY);
+    window.localStorage.removeItem(LEGACY_LIKED_KEY);
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as LocalDemoState;
+      if (
+        typeof parsed.candles === 'number' &&
+        typeof parsed.nextId === 'number' &&
+        Array.isArray(parsed.wishes)
+      ) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore storage read errors and initialize fresh zeroed state
+  }
+  const initial = createInitialMockState();
+  saveDemoState(initial);
+  return initial;
+}
+
+function saveDemoState(state: LocalDemoState): void {
+  try {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function serializeDemoWish(wish: StoredMockWish, unlocked: boolean): WishItem {
+  const sealed = wish.is_capsule && !unlocked;
+  return {
+    id: wish.id,
+    wish_number: wish.id,
+    nickname: wish.nickname,
+    message: sealed ? '' : wish.message,
+    skin: wish.skin,
+    is_capsule: wish.is_capsule,
+    sealed,
+    likes: wish.likes,
+    created_at: wish.created_at,
+  };
+}
+
+class ApiHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/**
+ * Checks whether the response came from a real JSON Pages Function endpoint.
+ * Vite dev server returns 200 OK with text/html for unknown /api/* paths;
+ * checking content-type ensures seamless fallback to Local Preview mode.
+ */
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  });
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+
+  if (!res.ok) {
+    if (!isJson || res.status === 502 || res.status === 503) {
+      throw new TypeError('BACKEND_UNAVAILABLE');
+    }
+    let errMsg = `HTTP ${res.status}`;
+    let hasApiFlag = false;
+    try {
+      const body = (await res.json()) as { ok?: unknown; error?: string };
+      hasApiFlag = typeof body.ok === 'boolean';
+      if (body.error) errMsg = body.error;
+    } catch {
+      if (res.status === 404) {
+        throw new TypeError('BACKEND_UNAVAILABLE');
+      }
+    }
+    if (res.status === 404 && !hasApiFlag) {
+      throw new TypeError('BACKEND_UNAVAILABLE');
+    }
+    throw new ApiHttpError(res.status, errMsg);
+  }
+
+  if (!isJson) {
+    throw new TypeError('BACKEND_UNAVAILABLE');
+  }
+
+  return (await res.json()) as T;
+}
+
+export async function fetchStats(preview: boolean): Promise<StatsResponse> {
+  if (localPreviewMode) {
+    const state = loadDemoState();
+    return {
+      ok: true,
+      candles: state.candles,
+      wishes_count: state.wishes.length,
+      server_time: new Date().toISOString(),
+      unlocked: preview || Date.now() >= BIRTHDAY_UTC_MS,
+    };
+  }
+  try {
+    const query = preview ? '?preview=0515' : '';
+    const data = await fetchJson<StatsResponse>(`/api/stats${query}`);
+    setLocalPreviewMode(false);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    setLocalPreviewMode(true);
+    const state = loadDemoState();
+    return {
+      ok: true,
+      candles: state.candles,
+      wishes_count: state.wishes.length,
+      server_time: new Date().toISOString(),
+      unlocked: preview || Date.now() >= BIRTHDAY_UTC_MS,
+    };
+  }
+}
+
+export async function postCandle(): Promise<CandleResponse> {
+  if (localPreviewMode) {
+    const state = loadDemoState();
+    state.candles += 1;
+    saveDemoState(state);
+    return {
+      ok: true,
+      candles: state.candles,
+      sequence: state.candles,
+    };
+  }
+  try {
+    const data = await fetchJson<CandleResponse>('/api/candle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    setLocalPreviewMode(false);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    setLocalPreviewMode(true);
+    const state = loadDemoState();
+    state.candles += 1;
+    saveDemoState(state);
+    return {
+      ok: true,
+      candles: state.candles,
+      sequence: state.candles,
+    };
+  }
+}
+
+function demoFetchWishes(params: {
+  skin: WishSkin | 'all';
+  page: number;
+  limit: number;
+  preview: boolean;
+}): WishesResponse {
+  const state = loadDemoState();
+  const unlocked = params.preview || Date.now() >= BIRTHDAY_UTC_MS;
+  const filtered =
+    params.skin === 'all'
+      ? state.wishes
+      : state.wishes.filter((item) => item.skin === params.skin);
+  const sorted = [...filtered].sort((a, b) => b.id - a.id);
+  const offset = (params.page - 1) * params.limit;
+  const pageItems = sorted
+    .slice(offset, offset + params.limit)
+    .map((item) => serializeDemoWish(item, unlocked));
+  return {
+    ok: true,
+    wishes: pageItems,
+    total: sorted.length,
+    page: params.page,
+    limit: params.limit,
+    has_more: offset + pageItems.length < sorted.length,
+    unlocked,
+  };
+}
+
+function demoCreateWish(payload: CreateWishPayload, preview: boolean): CreateWishResponse {
+  const state = loadDemoState();
+  const unlocked = preview || Date.now() >= BIRTHDAY_UTC_MS;
+  const newWish: StoredMockWish = {
+    id: state.nextId,
+    nickname: payload.nickname.trim(),
+    message: payload.message.trim(),
+    skin: payload.skin,
+    is_capsule: Date.now() >= BIRTHDAY_UTC_MS ? false : payload.is_capsule,
+    likes: 0,
+    created_at: new Date().toISOString(),
+  };
+  state.nextId += 1;
+  state.wishes = [newWish, ...state.wishes];
+  saveDemoState(state);
+  return {
+    ok: true,
+    wish: serializeDemoWish(newWish, unlocked),
+  };
+}
+
+function demoLikeWish(wishId: number): LikeResponse {
+  const state = loadDemoState();
+  const target = state.wishes.find((item) => item.id === wishId);
+  if (!target) {
+    throw new ApiHttpError(404, 'Wish not found.');
+  }
+  target.likes += 1;
+  saveDemoState(state);
+  return {
+    ok: true,
+    id: target.id,
+    likes: target.likes,
+  };
+}
+
+export async function fetchWishes(params: {
+  skin: WishSkin | 'all';
+  page: number;
+  limit: number;
+  preview: boolean;
+}): Promise<WishesResponse> {
+  if (localPreviewMode) return demoFetchWishes(params);
+
+  const qs = new URLSearchParams();
+  if (params.skin !== 'all') qs.set('skin', params.skin);
+  qs.set('page', String(params.page));
+  qs.set('limit', String(params.limit));
+  if (params.preview) qs.set('preview', '0515');
+
+  try {
+    const data = await fetchJson<WishesResponse>(`/api/wishes?${qs.toString()}`);
+    setLocalPreviewMode(false);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    setLocalPreviewMode(true);
+    return demoFetchWishes(params);
+  }
+}
+
+export async function createWish(
+  payload: CreateWishPayload,
+  preview: boolean,
+): Promise<CreateWishResponse> {
+  if (localPreviewMode) return demoCreateWish(payload, preview);
+
+  const query = preview ? '?preview=0515' : '';
+  try {
+    const data = await fetchJson<CreateWishResponse>(`/api/wishes${query}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    setLocalPreviewMode(false);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    setLocalPreviewMode(true);
+    return demoCreateWish(payload, preview);
+  }
+}
+
+export async function likeWish(wishId: number): Promise<LikeResponse> {
+  if (localPreviewMode) return demoLikeWish(wishId);
+
+  try {
+    const data = await fetchJson<LikeResponse>(`/api/wishes/${wishId}/like`, {
+      method: 'POST',
+    });
+    setLocalPreviewMode(false);
+    return data;
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    setLocalPreviewMode(true);
+    return demoLikeWish(wishId);
+  }
+}
+
+export function getLikedWishIds(): Set<number> {
+  try {
+    const raw = window.localStorage.getItem(LIKED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as number[];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function markWishLiked(wishId: number): void {
+  const liked = getLikedWishIds();
+  liked.add(wishId);
+  try {
+    window.localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify(Array.from(liked)));
+  } catch {
+    // Ignore storage errors
+  }
+}

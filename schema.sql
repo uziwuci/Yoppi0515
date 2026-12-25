@@ -1,0 +1,34 @@
+-- yoppi0515 · Cloudflare D1 数据库初始化脚本
+-- 说明：全站及数据库不存储任何地区/location 字段。
+
+-- 1. 全站点亮计数表（固定单行 id = 1）
+CREATE TABLE IF NOT EXISTS site_stats (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  candles INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+INSERT OR IGNORE INTO site_stats (id, candles) VALUES (1, 0);
+
+-- 2. 祝福卡片与 05.15 时间胶囊表（初始为空）
+CREATE TABLE IF NOT EXISTS wishes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT NOT NULL,
+  message TEXT NOT NULL,
+  skin TEXT NOT NULL DEFAULT 'fluctus' CHECK (skin IN ('fluctus', 'valigia', 'page', 'live')),
+  is_capsule INTEGER NOT NULL DEFAULT 0 CHECK (is_capsule IN (0, 1)),
+  likes INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishes_created_at ON wishes (id DESC);
+CREATE INDEX IF NOT EXISTS idx_wishes_skin_id ON wishes (skin, id DESC);
+
+-- 3. 基础频率限制计数表（仅存储哈希化 IP 与窗口计数，不含明文 IP）
+CREATE TABLE IF NOT EXISTS rate_limits (
+  bucket_key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 1,
+  window_start INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits (window_start);
