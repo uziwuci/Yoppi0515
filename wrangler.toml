@@ -8,4 +8,4 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "yoppi0515-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "c903d429-b1f5-4dd8-9020-f277cb3193d7"
