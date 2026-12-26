@@ -160,6 +160,7 @@ export interface Dictionary {
   validationMessage: string;
   submitSuccessToast: string;
   submitCapsuleSuccessToast: string;
+  submitPendingToast: string;
   submitErrorToast: string;
   randomModalTitle: string;
   randomDrawAgain: string;
@@ -272,6 +273,7 @@ export const COPY: Record<Lang, Dictionary> = {
     validationMessage: 'メッセージは1〜200文字で入力してください。',
     submitSuccessToast: '祝福のメッセージを届けました',
     submitCapsuleSuccessToast: '05.15 タイムカプセルに封印しました',
+    submitPendingToast: 'メッセージを受け付けました。確認後に公開されます',
     submitErrorToast: '送信に失敗しました。内容をご確認のうえ再度お試しください。',
     randomModalTitle: '届いた祝福を1枚めくる',
     randomDrawAgain: 'もう1枚めくる',
@@ -383,6 +385,7 @@ export const COPY: Record<Lang, Dictionary> = {
     validationMessage: '请输入 1 到 200 字以内的祝福内容。',
     submitSuccessToast: '祝福已成功寄出',
     submitCapsuleSuccessToast: '已封存进 05.15 时间胶囊',
+    submitPendingToast: '祝福已收到，审核通过后将展示在页面上',
     submitErrorToast: '提交失败，请检查输入内容后重试。',
     randomModalTitle: '随机翻阅一张祝福',
     randomDrawAgain: '再翻阅一张',

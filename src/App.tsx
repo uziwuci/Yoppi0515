@@ -283,12 +283,21 @@ export default function App() {
     try {
       const res = await createWish(payload, previewActive && isCelebration);
       const created = res.wish;
-      setWishesCount((c) => c + 1);
-      if (selectedSkin === 'all' || selectedSkin === created.skin) {
-        setWishes((prev) => [created, ...prev]);
+      const isPending = Boolean(res.pending);
+      if (!isPending) {
+        setWishesCount((c) => c + 1);
+        if (selectedSkin === 'all' || selectedSkin === created.skin) {
+          setWishes((prev) => [created, ...prev]);
+        }
       }
       setWriteOpen(false);
-      showToast(created.sealed ? t.submitCapsuleSuccessToast : t.submitSuccessToast);
+      showToast(
+        isPending
+          ? t.submitPendingToast
+          : created.sealed
+            ? t.submitCapsuleSuccessToast
+            : t.submitSuccessToast,
+      );
 
       // Immediately open personal commemorative card keepsake modal
       setCardModal({

@@ -1,5 +1,6 @@
 import {
   type Env,
+  PUBLIC_APPROVED_SQL,
   checkOrigin,
   checkRateLimit,
   jsonResponse,
@@ -34,7 +35,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   try {
     const updated = await env.DB.prepare(
-      'UPDATE wishes SET likes = likes + 1 WHERE id = ? RETURNING id, likes',
+      `UPDATE wishes SET likes = likes + 1 WHERE id = ? AND ${PUBLIC_APPROVED_SQL} RETURNING id, likes`,
     )
       .bind(wishId)
       .first<{ id: number; likes: number }>();

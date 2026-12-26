@@ -85,3 +85,28 @@ npx wrangler d1 execute yoppi0515-db --remote --file=./schema.sql
   npx wrangler d1 execute yoppi0515-db --local --file=./schema.sql
   npx wrangler pages dev dist --d1 DB=yoppi0515-db
   ```
+
+---
+
+## 七、反捣乱防护与 `/admin` 审核后台配置
+
+### 1. 已有 D1 数据库增量迁移（不破坏现有数据）
+
+在 Cloudflare Dashboard → **D1** → `yoppi0515-db` → **Console** 中执行：
+
+```sql
+ALTER TABLE wishes ADD COLUMN status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'pending', 'blocked'));
+CREATE INDEX IF NOT EXISTS idx_wishes_status_id ON wishes (status, id DESC);
+CREATE INDEX IF NOT EXISTS idx_wishes_status_skin_id ON wishes (status, skin, id DESC);
+```
+
+### 2. Cloudflare Pages 环境变量（Settings → Environment variables）
+
+| 变量名 | 说明 |
+| --- | --- |
+| `ADMIN_PASSWORD` | 审核后台 `/admin` 登录密码（建议设为 Secret 类型，强密码） |
+| `REQUIRE_MODERATION` | `true`（默认，新留言先进入待审核）或 `false`（未命中屏蔽词直接公开） |
+| `BLOCKED_WORDS` | 逗号分隔的屏蔽词列表（可含中/日/英文；后端会自动清洗空格、零宽字符、全角及标点后匹配） |
+
+配置完成后重新触发一次部署，访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可按「待审核 / 已公开 / 已拦截」筛选并一键通过或彻底删除。
+

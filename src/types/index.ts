@@ -4,6 +4,8 @@ export type Lang = 'ja' | 'zh';
 
 export type WishSkin = 'fluctus' | 'valigia' | 'page' | 'live';
 
+export type WishStatus = 'approved' | 'pending' | 'blocked';
+
 export interface WishItem {
   id: number;
   wish_number: number;
@@ -49,6 +51,7 @@ export interface CreateWishPayload {
 
 export interface CreateWishResponse {
   ok: boolean;
+  pending?: boolean;
   wish: WishItem;
 }
 
@@ -56,6 +59,35 @@ export interface LikeResponse {
   ok: boolean;
   id: number;
   likes: number;
+}
+
+export interface AdminWishItem {
+  id: number;
+  wish_number: number;
+  nickname: string;
+  message: string;
+  skin: WishSkin;
+  is_capsule: boolean;
+  likes: number;
+  status: WishStatus;
+  created_at: string;
+}
+
+export interface AdminCounts {
+  pending: number;
+  approved: number;
+  blocked: number;
+}
+
+export interface AdminWishesResponse {
+  ok: boolean;
+  wishes: AdminWishItem[];
+  counts: AdminCounts;
+  total: number;
+  page: number;
+  limit: number;
+  has_more: boolean;
+  moderation_required: boolean;
 }
 
 export interface CountdownParts {

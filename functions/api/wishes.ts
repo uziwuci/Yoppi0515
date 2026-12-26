@@ -1,10 +1,14 @@
 import {
   type Env,
   type WishRow,
+  type WishStatus,
   BIRTHDAY_UTC_MS,
+  PUBLIC_APPROVED_SQL,
   checkOrigin,
   checkRateLimit,
+  containsBlockedWord,
   isBirthdayUnlocked,
+  isModerationRequired,
   isValidSkin,
   jsonResponse,
   sanitizeText,
@@ -45,29 +49,34 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (skinFilter) {
       [rowsResult, totalRow] = await Promise.all([
         env.DB.prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, created_at
+          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
            FROM wishes
-           WHERE skin = ?
+           WHERE skin = ? AND ${PUBLIC_APPROVED_SQL}
            ORDER BY id DESC
            LIMIT ? OFFSET ?`,
         )
           .bind(skinFilter, limit, offset)
           .all<WishRow>(),
-        env.DB.prepare('SELECT COUNT(*) AS total FROM wishes WHERE skin = ?')
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total FROM wishes WHERE skin = ? AND ${PUBLIC_APPROVED_SQL}`,
+        )
           .bind(skinFilter)
           .first<{ total: number }>(),
       ]);
     } else {
       [rowsResult, totalRow] = await Promise.all([
         env.DB.prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, created_at
+          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
            FROM wishes
+           WHERE ${PUBLIC_APPROVED_SQL}
            ORDER BY id DESC
            LIMIT ? OFFSET ?`,
         )
           .bind(limit, offset)
           .all<WishRow>(),
-        env.DB.prepare('SELECT COUNT(*) AS total FROM wishes').first<{ total: number }>(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total FROM wishes WHERE ${PUBLIC_APPROVED_SQL}`,
+        ).first<{ total: number }>(),
       ]);
     }
 
@@ -133,13 +142,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'Message must be 1 to 200 characters.' }, 400);
   }
 
+  const isBlocked = containsBlockedWord(nickname, message, env.BLOCKED_WORDS);
+  const requireModeration = isModerationRequired(env);
+  const status: WishStatus = isBlocked
+    ? 'blocked'
+    : requireModeration
+      ? 'pending'
+      : 'approved';
+
   try {
     const inserted = await env.DB.prepare(
-      `INSERT INTO wishes (nickname, message, skin, is_capsule, likes)
-       VALUES (?, ?, ?, ?, 0)
-       RETURNING id, nickname, message, skin, is_capsule, likes, created_at`,
+      `INSERT INTO wishes (nickname, message, skin, is_capsule, likes, status)
+       VALUES (?, ?, ?, ?, 0, ?)
+       RETURNING id, nickname, message, skin, is_capsule, likes, status, created_at`,
     )
-      .bind(nickname, message, skin, isCapsule ? 1 : 0)
+      .bind(nickname, message, skin, isCapsule ? 1 : 0, status)
       .first<WishRow>();
 
     if (!inserted) {
@@ -148,7 +165,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     const url = new URL(request.url);
     const unlocked = isBirthdayUnlocked(url);
-    return jsonResponse({ ok: true, wish: serializeWishRow(inserted, unlocked) }, 201);
+    // Never reveal internal status ('blocked' vs 'pending') or which word matched.
+    return jsonResponse(
+      {
+        ok: true,
+        pending: status !== 'approved',
+        wish: serializeWishRow(inserted, unlocked),
+      },
+      201,
+    );
   } catch {
     return jsonResponse({ ok: false, error: 'Failed to create wish.' }, 500);
   }

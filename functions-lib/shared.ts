@@ -1,5 +1,8 @@
 export interface Env {
   DB: D1Database;
+  BLOCKED_WORDS?: string;
+  REQUIRE_MODERATION?: string;
+  ADMIN_PASSWORD?: string;
 }
 
 export const BIRTHDAY_ISO = '2027-05-15T00:00:00+09:00';
@@ -8,6 +11,18 @@ export const BIRTHDAY_UTC_MS = Date.parse(BIRTHDAY_ISO);
 export const VALID_SKINS = ['fluctus', 'valigia', 'page', 'live'] as const;
 export type WishSkin = (typeof VALID_SKINS)[number];
 
+export const VALID_STATUSES = ['approved', 'pending', 'blocked'] as const;
+export type WishStatus = (typeof VALID_STATUSES)[number];
+
+/**
+ * Legacy-compatible filter: existing rows whose status is NULL or empty string
+ * are treated as 'approved' alongside rows explicitly set to 'approved'.
+ */
+export const PUBLIC_APPROVED_SQL = "(status IS NULL OR status = '' OR status = 'approved')";
+
+export const ADMIN_COOKIE_NAME = 'yoppi_admin_session';
+export const ADMIN_SESSION_TTL_SEC = 43200; // 12 hours
+
 export interface WishRow {
   id: number;
   nickname: string;
@@ -15,6 +30,7 @@ export interface WishRow {
   skin: WishSkin;
   is_capsule: number;
   likes: number;
+  status?: string | null;
   created_at: string;
 }
 
@@ -32,6 +48,23 @@ export interface SerializedWish {
 
 export function isValidSkin(value: unknown): value is WishSkin {
   return typeof value === 'string' && (VALID_SKINS as readonly string[]).includes(value);
+}
+
+export function isValidStatus(value: unknown): value is WishStatus {
+  return typeof value === 'string' && (VALID_STATUSES as readonly string[]).includes(value);
+}
+
+export function normalizeEffectiveStatus(value: unknown): WishStatus {
+  if (value === 'pending' || value === 'blocked') return value;
+  return 'approved';
+}
+
+export function isModerationRequired(env: Env): boolean {
+  const raw = (env.REQUIRE_MODERATION ?? '').trim().toLowerCase();
+  if (raw === 'false' || raw === '0' || raw === 'no') {
+    return false;
+  }
+  return true;
 }
 
 export function isBirthdayUnlocked(requestUrl: URL): boolean {
@@ -80,6 +113,42 @@ export function sanitizeText(input: string, maxLines = 6): string {
   return collapsed.slice(0, maxLines).join('\n').trim();
 }
 
+/**
+ * Normalizes text before blocked-word matching:
+ * - NFKC converts full-width alphanumerics and symbols to half-width
+ * - Lowercases Latin characters
+ * - Strips all whitespace, zero-width/format chars, CN/JP/EN punctuation, hyphens, and symbols
+ */
+export function normalizeForModeration(input: string): string {
+  return input
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(
+      /[\s\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\p{P}\p{S}\p{Z}\p{Cf}]+/gu,
+      '',
+    );
+}
+
+export function parseBlockedWords(raw?: string): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[,，\n]/)
+    .map((token) => normalizeForModeration(token))
+    .filter((token) => token.length > 0);
+}
+
+export function containsBlockedWord(
+  nickname: string,
+  message: string,
+  rawBlockedWords?: string,
+): boolean {
+  const words = parseBlockedWords(rawBlockedWords);
+  if (words.length === 0) return false;
+  const cleanNick = normalizeForModeration(nickname);
+  const cleanMsg = normalizeForModeration(message);
+  return words.some((word) => cleanNick.includes(word) || cleanMsg.includes(word));
+}
+
 export function unicodeLength(str: string): number {
   return Array.from(str).length;
 }
@@ -103,6 +172,128 @@ async function hashClientKey(raw: string): Promise<string> {
     .slice(0, 12)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array | null {
+  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
+    return null;
+  }
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+export async function timingSafePasswordEquals(
+  provided: string,
+  expected: string,
+): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [aBuf, bBuf] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(provided)),
+    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
+  ]);
+  const a = new Uint8Array(aBuf);
+  const b = new Uint8Array(bBuf);
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function importAdminHmacKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+export async function createAdminSessionToken(secret: string): Promise<string> {
+  const expMs = Date.now() + ADMIN_SESSION_TTL_SEC * 1000;
+  const payload = `yoppi-admin-v1:${expMs}`;
+  const key = await importAdminHmacKey(secret);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return `${expMs}.${bytesToHex(new Uint8Array(sig))}`;
+}
+
+export async function verifyAdminSessionToken(token: string, secret: string): Promise<boolean> {
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return false;
+  const expRaw = token.slice(0, dotIdx);
+  const sigHex = token.slice(dotIdx + 1);
+  if (!/^\d+$/.test(expRaw)) return false;
+  const expMs = Number.parseInt(expRaw, 10);
+  if (!Number.isSafeInteger(expMs) || expMs <= Date.now()) return false;
+  const sigBytes = hexToBytes(sigHex);
+  if (!sigBytes) return false;
+  try {
+    const key = await importAdminHmacKey(secret);
+    const payload = `yoppi-admin-v1:${expMs}`;
+    return await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes,
+      new TextEncoder().encode(payload),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function extractCookie(request: Request, name: string): string | null {
+  const header = request.headers.get('Cookie');
+  if (!header) return null;
+  const parts = header.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(eqIdx + 1).trim());
+    }
+  }
+  return null;
+}
+
+export async function isAdminAuthenticated(request: Request, env: Env): Promise<boolean> {
+  const secret = env.ADMIN_PASSWORD;
+  if (!secret || secret.trim() === '') return false;
+
+  const cookieToken = extractCookie(request, ADMIN_COOKIE_NAME);
+  if (cookieToken && (await verifyAdminSessionToken(cookieToken, secret))) {
+    return true;
+  }
+
+  const authHeader = request.headers.get('Authorization') ?? '';
+  if (authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer && (await verifyAdminSessionToken(bearer, secret))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function buildAdminCookieHeader(
+  token: string,
+  request: Request,
+  maxAgeSec: number,
+): string {
+  const isHttps = request.url.startsWith('https://');
+  const secureFlag = isHttps ? '; Secure' : '';
+  return `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${secureFlag}`;
 }
 
 /**

@@ -243,6 +243,7 @@ function demoCreateWish(payload: CreateWishPayload, preview: boolean): CreateWis
   saveDemoState(state);
   return {
     ok: true,
+    pending: false,
     wish: serializeDemoWish(newWish, unlocked),
   };
 }
@@ -344,4 +345,111 @@ export function markWishLiked(wishId: number): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export class AdminApiError extends Error {
+  status: number;
+  code: 'UNAUTHORIZED' | 'UNCONFIGURED' | 'RATE_LIMITED' | 'BACKEND_UNAVAILABLE' | 'HTTP_ERROR';
+  constructor(
+    status: number,
+    message: string,
+    code: AdminApiError['code'] = 'HTTP_ERROR',
+  ) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function fetchAdminJson<T>(url: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new AdminApiError(0, '无法连接审核接口', 'BACKEND_UNAVAILABLE');
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+
+  if (!isJson) {
+    throw new AdminApiError(res.status, '当前为本地静态预览环境，未挂载后端审核接口。', 'BACKEND_UNAVAILABLE');
+  }
+
+  let body: { ok?: unknown; error?: string } & Record<string, unknown>;
+  try {
+    body = (await res.json()) as { ok?: unknown; error?: string } & Record<string, unknown>;
+  } catch {
+    throw new AdminApiError(res.status, '响应解析失败', 'BACKEND_UNAVAILABLE');
+  }
+
+  if (!res.ok) {
+    const msg = typeof body.error === 'string' && body.error ? body.error : `HTTP ${res.status}`;
+    if (res.status === 401) {
+      throw new AdminApiError(401, msg, 'UNAUTHORIZED');
+    }
+    if (res.status === 503) {
+      throw new AdminApiError(503, msg, 'UNCONFIGURED');
+    }
+    if (res.status === 429) {
+      throw new AdminApiError(429, msg, 'RATE_LIMITED');
+    }
+    if (res.status === 404 && typeof body.ok !== 'boolean') {
+      throw new AdminApiError(404, '当前环境未挂载后端审核接口。', 'BACKEND_UNAVAILABLE');
+    }
+    throw new AdminApiError(res.status, msg, 'HTTP_ERROR');
+  }
+
+  return body as T;
+}
+
+export async function adminLogin(
+  password: string,
+): Promise<{ ok: boolean; moderation_required: boolean }> {
+  return fetchAdminJson('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+}
+
+export async function adminLogout(): Promise<{ ok: boolean }> {
+  return fetchAdminJson('/api/admin/logout', { method: 'POST' });
+}
+
+export async function fetchAdminWishes(params: {
+  status: import('../types').WishStatus;
+  page?: number;
+  limit?: number;
+}): Promise<import('../types').AdminWishesResponse> {
+  const qs = new URLSearchParams();
+  qs.set('status', params.status);
+  qs.set('page', String(params.page ?? 1));
+  qs.set('limit', String(params.limit ?? 30));
+  return fetchAdminJson(`/api/admin/wishes?${qs.toString()}`);
+}
+
+export async function approveAdminWish(
+  id: number,
+): Promise<{ ok: boolean; id: number; status: import('../types').WishStatus }> {
+  return fetchAdminJson(`/api/admin/wishes/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'approved' }),
+  });
+}
+
+export async function deleteAdminWish(
+  id: number,
+): Promise<{ ok: boolean; id: number; deleted: boolean }> {
+  return fetchAdminJson(`/api/admin/wishes/${id}`, {
+    method: 'DELETE',
+  });
 }
