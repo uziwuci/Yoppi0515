@@ -1,13 +1,15 @@
 import { ArrowRight, Calendar } from 'lucide-react';
-import type { Lang, ThemeMode } from '../types';
+import type { AlbumMetaMap, Lang, ThemeMode } from '../types';
 import { ALBUMS } from '../data/albums';
 import { COPY } from '../data/i18n';
+import { AlbumArtwork } from './AlbumArtwork';
 import { ChapterEyebrow } from './EditorialChrome';
 import { RevealSection } from './RevealSection';
 
 interface MusicTimelineProps {
   lang: Lang;
   theme: ThemeMode;
+  albumMeta: AlbumMetaMap;
   onSelectTheme: (mode: ThemeMode) => void;
   onJumpToWishes: () => void;
 }
@@ -15,6 +17,7 @@ interface MusicTimelineProps {
 export function MusicTimeline({
   lang,
   theme,
+  albumMeta,
   onSelectTheme,
   onJumpToWishes,
 }: MusicTimelineProps) {
@@ -67,11 +70,16 @@ export function MusicTimeline({
                 onClick={() => onSelectTheme('valigia')}
                 className="group flex w-full items-start gap-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 text-left transition-colors hover:border-[#BCB0D4]"
               >
-                <img
-                  src={valigia.coverSrc}
-                  alt={valigia.title}
-                  className="h-16 w-16 shrink-0 rounded-[2px] border border-[#DFD6C3] object-cover"
-                />
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[2px] border border-[#DFD6C3]">
+                  <AlbumArtwork
+                    albumId="valigia"
+                    title={valigia.title}
+                    catalogNo={valigia.catalogNo}
+                    year={valigia.year}
+                    artworkUrl={albumMeta.laValigia.artworkUrl}
+                    size="sm"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-editorial-meta text-[10px] tracking-[0.14em] text-[var(--ink-muted)]">
                     {valigia.catalogNo} · 1st Album
@@ -105,11 +113,16 @@ export function MusicTimeline({
                 onClick={() => onSelectTheme('fluctus')}
                 className="group flex w-full items-start gap-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 text-left transition-colors hover:border-[#F6D5D8]"
               >
-                <img
-                  src={fluctus.coverSrc}
-                  alt={fluctus.title}
-                  className="h-16 w-16 shrink-0 rounded-[2px] border border-[#F6D5D8] object-cover"
-                />
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[2px] border border-[#F6D5D8]">
+                  <AlbumArtwork
+                    albumId="fluctus"
+                    title={fluctus.title}
+                    catalogNo={fluctus.catalogNo}
+                    year={fluctus.year}
+                    artworkUrl={albumMeta.fluctus.artworkUrl}
+                    size="sm"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-editorial-meta text-[10px] tracking-[0.14em] text-[var(--ink-muted)]">
                     {fluctus.catalogNo} · 2nd Album

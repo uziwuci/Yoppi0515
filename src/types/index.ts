@@ -159,3 +159,18 @@ export interface CardPreviewTarget {
   sealed: boolean;
   created_at: string;
 }
+
+export interface AlbumMetaEntry {
+  artworkUrl: string | null;
+  appleMusicUrl: string | null;
+}
+
+export interface AlbumMetaMap {
+  laValigia: AlbumMetaEntry;
+  fluctus: AlbumMetaEntry;
+}
+
+export interface AlbumMetaResponse {
+  ok: boolean;
+  albums: AlbumMetaMap;
+}

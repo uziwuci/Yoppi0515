@@ -14,7 +14,6 @@ export interface AlbumData {
   releaseDate: string;
   catalogNo: string;
   label: string;
-  coverSrc: string;
   accentHex: string;
   frameHex: string;
   conceptTitle: Record<Lang, string>;
@@ -24,7 +23,7 @@ export interface AlbumData {
 
 /**
  * 专辑展柜独立数据文件 / Discography editable data module
- * 后续如需增改专辑文案、发行日期或代表曲目，直接修改本数组即可。
+ * 封面与 Apple Music 链接通过 /api/album-meta 动态获取，仓库内不保留官方封面图片文件。
  */
 export const ALBUMS: AlbumData[] = [
   {
@@ -38,7 +37,6 @@ export const ALBUMS: AlbumData[] = [
     releaseDate: '2023.03.08',
     catalogNo: 'TECI-1797',
     label: 'Imperial Records',
-    coverSrc: '/images/la-valigia.jpg',
     accentHex: '#3D6E8F',
     frameHex: '#D6CCE8',
     conceptTitle: {
@@ -73,7 +71,6 @@ export const ALBUMS: AlbumData[] = [
     releaseDate: '2025.04.30',
     catalogNo: 'TECI-1839',
     label: 'Imperial Records',
-    coverSrc: '/images/fluctus.jpg',
     accentHex: '#147FA8',
     frameHex: '#F6D5D8',
     conceptTitle: {

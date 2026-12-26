@@ -77,7 +77,7 @@ npx wrangler d1 execute yoppi0515-db --remote --file=./schema.sql
 
 - **专辑简介与曲目数据**：直接编辑 `src/data/albums.ts`。
 - **界面中日双语文案与快捷印章**：直接编辑 `src/data/i18n.ts`。
-- **专辑封面图片**：替换 `public/images/la-valigia.jpg` 与 `public/images/fluctus.jpg` 即可。
+- **专辑封面与试听链接**：由 `functions/api/album-meta.ts` 动态调用 Apple 官方 iTunes API 获取（仅返回 `mzstatic.com` 封面地址与 Apple Music 链接，仓库内不保存官方图片，并自带纯 CSS 文字封面兜底）。
 - **背景音乐音频**：位于 `public/audio/bgm.mp3`（同源加载、`preload="none"`、默认严格静音，需点击右下角开关后淡入播放）。
 - **本地带 D1 联调**（可选）：
   ```bash

@@ -111,6 +111,7 @@ export interface Dictionary {
   albumTracksToggleClose: string;
   albumThemeToast: (title: string) => string;
   albumTapHint: string;
+  albumListenAppleMusic: string;
   dailySongEyebrow: string;
   dailySongTitle: string;
   dailySongSub: string;
@@ -228,6 +229,7 @@ export const COPY: Record<Lang, Dictionary> = {
     albumTracksToggleClose: '折りたたむ',
     albumThemeToast: (title) => `画面の雰囲気を《${title}》に切り替えました`,
     albumTapHint: 'ジャケットをタップしてレコードを開閉・雰囲気を切替',
+    albumListenAppleMusic: 'Apple Music で聴く',
     dailySongEyebrow: 'DAILY NOTE · SILENT EDITION',
     dailySongTitle: '今日のみずいろ一曲',
     dailySongSub: '日付ごとに切り替わる小さなライナーノーツ。ボタンを押して別の曲もしおりのようにめくれます。',
@@ -344,6 +346,7 @@ export const COPY: Record<Lang, Dictionary> = {
     albumTracksToggleClose: '收起详情',
     albumThemeToast: (title) => `已切换为《${title}》视觉氛围`,
     albumTapHint: '点击封面展开黑胶并切换整站氛围',
+    albumListenAppleMusic: '在 Apple Music 收听',
     dailySongEyebrow: 'DAILY NOTE · SILENT EDITION',
     dailySongTitle: '今日水色一曲',
     dailySongSub: '随日期每日更新的精选曲目短签，无声翻阅，也可随时抽一张属于此刻的灵感签。',

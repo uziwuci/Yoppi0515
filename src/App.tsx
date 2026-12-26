@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
+  AlbumMetaMap,
   CardPreviewTarget,
   Lang,
   ThemeMode,
@@ -17,7 +18,9 @@ import {
 } from './utils/time';
 import {
   ApiHttpError,
+  EMPTY_ALBUM_META,
   createWish,
+  fetchAlbumMeta,
   fetchStats,
   fetchWishes,
   getLikedWishIds,
@@ -66,6 +69,7 @@ export default function App() {
   const [candles, setCandles] = useState(0);
   const [wishesCount, setWishesCount] = useState(0);
   const [lighting, setLighting] = useState(false);
+  const [albumMeta, setAlbumMeta] = useState<AlbumMetaMap>(EMPTY_ALBUM_META);
 
   const [wishes, setWishes] = useState<WishItem[]>([]);
   const [selectedSkin, setSelectedSkin] = useState<WishSkin | 'all'>('all');
@@ -112,6 +116,17 @@ export default function App() {
   // Silent once-per-load visit reporting (public homepage only)
   useEffect(() => {
     reportPageVisit();
+  }, []);
+
+  // Load dynamic official album artwork & Apple Music links once
+  useEffect(() => {
+    let active = true;
+    void fetchAlbumMeta().then((meta) => {
+      if (active) setAlbumMeta(meta);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Sync theme attribute to <html>
@@ -418,6 +433,7 @@ export default function App() {
           <DiscographyShowcase
             lang={lang}
             theme={theme}
+            albumMeta={albumMeta}
             onSelectTheme={handleSelectTheme}
           />
 
@@ -429,6 +445,7 @@ export default function App() {
               <DailySongCard
                 lang={lang}
                 theme={theme}
+                albumMeta={albumMeta}
                 onSelectTheme={handleSelectTheme}
               />
             </RevealSection>
@@ -438,6 +455,7 @@ export default function App() {
             <MusicTimeline
               lang={lang}
               theme={theme}
+              albumMeta={albumMeta}
               onSelectTheme={handleSelectTheme}
               onJumpToWishes={() => {
                 const el = document.getElementById('wishes');

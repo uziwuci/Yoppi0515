@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import { Check, Disc3, Shuffle, Sparkles } from 'lucide-react';
-import type { Lang, ThemeMode } from '../types';
+import type { AlbumMetaMap, Lang, ThemeMode } from '../types';
 import { COPY } from '../data/i18n';
+import { ALBUMS } from '../data/albums';
 import { getDailySongIndex, SONG_NOTES } from '../data/songNotes';
+import { AlbumArtwork } from './AlbumArtwork';
 import { ChapterEyebrow } from './EditorialChrome';
 
 interface DailySongCardProps {
   lang: Lang;
   theme: ThemeMode;
+  albumMeta: AlbumMetaMap;
   onSelectTheme: (mode: ThemeMode) => void;
 }
 
-export function DailySongCard({ lang, theme, onSelectTheme }: DailySongCardProps) {
+export function DailySongCard({ lang, theme, albumMeta, onSelectTheme }: DailySongCardProps) {
   const [todayIdx] = useState<number>(() => getDailySongIndex());
   const [currentIdx, setCurrentIdx] = useState<number>(todayIdx);
   const [flipping, setFlipping] = useState(false);
   const t = COPY[lang];
 
   const song = SONG_NOTES[currentIdx] ?? SONG_NOTES[0];
+  const songAlbum = ALBUMS.find((a) => a.id === song.album);
+  const songMeta = song.album === 'fluctus' ? albumMeta.fluctus : albumMeta.laValigia;
   const isToday = currentIdx === todayIdx;
   const isCurrentTheme = theme === song.album;
 
@@ -92,10 +97,13 @@ export function DailySongCard({ lang, theme, onSelectTheme }: DailySongCardProps
                   boxShadow: '0 10px 24px -14px rgba(15, 38, 56, 0.28)',
                 }}
               >
-                <img
-                  src={song.coverSrc}
-                  alt={song.albumTitle}
-                  className="h-full w-full object-cover"
+                <AlbumArtwork
+                  albumId={song.album}
+                  title={song.albumTitle}
+                  catalogNo={song.catalogNo}
+                  year={songAlbum?.year ?? ''}
+                  artworkUrl={songMeta.artworkUrl}
+                  size="md"
                 />
               </div>
 

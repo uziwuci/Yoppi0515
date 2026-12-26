@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Disc3 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Disc3, ExternalLink } from 'lucide-react';
 import { ALBUMS, type AlbumData } from '../data/albums';
 import { COPY } from '../data/i18n';
-import type { Lang, ThemeMode } from '../types';
+import type { AlbumMetaEntry, AlbumMetaMap, Lang, ThemeMode } from '../types';
+import { AlbumArtwork } from './AlbumArtwork';
 import { ChapterEyebrow } from './EditorialChrome';
 import { RevealSection } from './RevealSection';
 
 interface DiscographyShowcaseProps {
   lang: Lang;
   theme: ThemeMode;
+  albumMeta: AlbumMetaMap;
   onSelectTheme: (mode: ThemeMode) => void;
 }
 
@@ -147,11 +149,13 @@ function AlbumCard({
   album,
   lang,
   isActiveTheme,
+  meta,
   onSelectTheme,
 }: {
   album: AlbumData;
   lang: Lang;
   isActiveTheme: boolean;
+  meta: AlbumMetaEntry;
   onSelectTheme: (mode: ThemeMode) => void;
 }) {
   const [discOut, setDiscOut] = useState(false);
@@ -232,11 +236,14 @@ function AlbumCard({
                 borderColor: album.id === 'fluctus' ? '#F6D5D8' : 'rgba(64,52,38,0.18)',
               }}
             >
-              <img
-                src={album.coverSrc}
-                alt={`${album.title} cover`}
-                className="album-cover-img h-full w-full object-cover transition-transform duration-700"
-                loading="eager"
+              <AlbumArtwork
+                albumId={album.id}
+                title={album.title}
+                catalogNo={album.catalogNo}
+                year={album.year}
+                artworkUrl={meta.artworkUrl}
+                size="lg"
+                imgClassName="album-cover-img transition-transform duration-700"
               />
               {/* Spine fold shadow & ridge */}
               <span
@@ -314,12 +321,28 @@ function AlbumCard({
                   </span>
                 ))}
               </div>
-              <p className="font-editorial-meta mt-3 text-[11px] tracking-[0.1em] text-[var(--ink-muted)]">
-                {album.label} · {album.catalogNo}
-              </p>
             </div>
           )}
         </div>
+      </div>
+
+      {/* Bottom Catalog Metadata & Official Apple Music Link */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-3.5">
+        <span className="font-editorial-meta text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)]">
+          {album.label} · {album.catalogNo}
+        </span>
+
+        {meta.appleMusicUrl && (
+          <a
+            href={meta.appleMusicUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[28px] items-center gap-1.5 text-[11px] font-medium tracking-[0.05em] text-[var(--ink-secondary)] underline decoration-[var(--border-hairline)] underline-offset-4 transition-colors hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
+          >
+            <span>{t.albumListenAppleMusic}</span>
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-80" strokeWidth={1.5} />
+          </a>
+        )}
       </div>
     </article>
   );
@@ -328,6 +351,7 @@ function AlbumCard({
 export function DiscographyShowcase({
   lang,
   theme,
+  albumMeta,
   onSelectTheme,
 }: DiscographyShowcaseProps) {
   const t = COPY[lang];
@@ -361,6 +385,7 @@ export function DiscographyShowcase({
               album={album}
               lang={lang}
               isActiveTheme={theme === album.id}
+              meta={album.id === 'valigia' ? albumMeta.laValigia : albumMeta.fluctus}
               onSelectTheme={onSelectTheme}
             />
           </RevealSection>

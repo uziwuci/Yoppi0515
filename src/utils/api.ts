@@ -526,3 +526,65 @@ export async function fetchAdminAnalytics(): Promise<import('../types').AdminAna
   return fetchAdminJson('/api/admin/analytics');
 }
 
+export const EMPTY_ALBUM_META: import('../types').AlbumMetaMap = {
+  laValigia: { artworkUrl: null, appleMusicUrl: null },
+  fluctus: { artworkUrl: null, appleMusicUrl: null },
+};
+
+function sanitizeArtworkUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'mzstatic.com' && !host.endsWith('.mzstatic.com')) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeAppleMusicUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'music.apple.com' && host !== 'itunes.apple.com') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetches dynamic official Apple iTunes artwork & Apple Music links from /api/album-meta.
+ * Never flips localPreviewMode and falls back cleanly to empty metadata on failure.
+ */
+export async function fetchAlbumMeta(): Promise<import('../types').AlbumMetaMap> {
+  try {
+    const res = await fetch('/api/album-meta', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return EMPTY_ALBUM_META;
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) return EMPTY_ALBUM_META;
+    const data = (await res.json()) as Partial<import('../types').AlbumMetaResponse>;
+    if (!data?.ok || !data.albums) return EMPTY_ALBUM_META;
+    return {
+      laValigia: {
+        artworkUrl: sanitizeArtworkUrl(data.albums.laValigia?.artworkUrl),
+        appleMusicUrl: sanitizeAppleMusicUrl(data.albums.laValigia?.appleMusicUrl),
+      },
+      fluctus: {
+        artworkUrl: sanitizeArtworkUrl(data.albums.fluctus?.artworkUrl),
+        appleMusicUrl: sanitizeAppleMusicUrl(data.albums.fluctus?.appleMusicUrl),
+      },
+    };
+  } catch {
+    return EMPTY_ALBUM_META;
+  }
+}
+
+

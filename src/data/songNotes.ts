@@ -7,14 +7,13 @@ export interface SongNoteItem {
   album: ThemeMode;
   albumTitle: string;
   catalogNo: string;
-  coverSrc: string;
   mood: Record<Lang, string>;
   note: Record<Lang, string>;
 }
 
 /**
  * 精选无声曲目灵感签数据（12 首官方专辑收录曲）
- * 如需增删推荐曲目或调整文案，直接编辑此数组即可。
+ * 封面图随专辑元数据通过 /api/album-meta 动态加载。
  */
 export const SONG_NOTES: SongNoteItem[] = [
   {
@@ -24,7 +23,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '晴れわたる余韻', zh: '晴朗绽放' },
     note: {
       ja: '物語の終わりにそっと風を吹き込むように、前へ進む足取りを明るく照らしてくれる一曲。',
@@ -38,7 +36,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '栞をはさむ朝', zh: '清透启程' },
     note: {
       ja: '新しいノートの1ページ目を開くような透明感。静かな朝にそっと心を整えたいときに。',
@@ -52,7 +49,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '薄紫の夕凪', zh: '鸢尾色的夏' },
     note: {
       ja: '記憶の奥にしまった夏の匂いと淡い紫色が、歌のひと言ごとに静かにほどけていく。',
@@ -66,7 +62,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '帰り道の灯り', zh: '归途暖意' },
     note: {
       ja: '少し疲れた夕暮れに寄り添い、「大丈夫、ゆっくり帰ろう」と包み込んでくれる温もり。',
@@ -80,7 +75,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '夜風の独り言', zh: '夜风轻盈' },
     note: {
       ja: '言葉になりにくい繊細な揺らぎを、澄んだ声でそっとすくい上げてくれる大切な楽曲。',
@@ -94,7 +88,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '自由な想像力', zh: '自由翱翔' },
     note: {
       ja: 'ありふれた景色を少しだけ違う角度から眺めてみたくなる、軽やかで遊び心のある一曲。',
@@ -108,7 +101,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '穏やかな休日', zh: '慵懒晨光' },
     note: {
       ja: '少し遅く起きた日曜日の窓辺。旅鞄を開ける前のわくわくした空気がそのまま響いている。',
@@ -122,7 +114,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '願いの結び目', zh: '羁绊祈愿' },
     note: {
       ja: '離れていても同じ空を見上げていればつながっている——そんな優しい約束を感じる歌。',
@@ -136,7 +127,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '静かな夜に', zh: '晚安安抚' },
     note: {
       ja: '今日一日の思考をそっと手放せる、柔らかい布に包まれるような穏やかな子守唄。',
@@ -150,7 +140,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '未来への手紙', zh: '释怀微光' },
     note: {
       ja: '過ぎ去った時間もこれからの日々も、まるごと肯定しながら歩いていく静かな強さ。',
@@ -164,7 +153,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'valigia',
     albumTitle: 'la valigia',
     catalogNo: 'TECI-1797',
-    coverSrc: '/images/la-valigia.jpg',
     mood: { ja: '弾むリズム', zh: '轻快跃动' },
     note: {
       ja: '思わず足取りが軽くなる、会場の一体感をそのまま閉じ込めたような鮮やかなナンバー。',
@@ -178,7 +166,6 @@ export const SONG_NOTES: SongNoteItem[] = [
     album: 'fluctus',
     albumTitle: 'Fluctus',
     catalogNo: 'TECI-1839',
-    coverSrc: '/images/fluctus.jpg',
     mood: { ja: '車窓の風景', zh: '旅途思念' },
     note: {
       ja: '移ろう景色を眺めながら、まだ見ぬ次の駅へと想いを馳せる静かなロードソング。',
