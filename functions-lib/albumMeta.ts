@@ -38,6 +38,36 @@ const EMPTY_ENTRY: AlbumMetaEntry = {
   appleMusicUrl: null,
 };
 
+export interface AlbumMetaResolution {
+  albums: AlbumMetaCollection;
+  fromLive: boolean;
+}
+
+/**
+ * Verified official Apple CDN & Apple Music links used only when live requests
+ * to itunes.apple.com fail, time out, or are throttled at the edge.
+ * No image binary is stored or proxied by the server.
+ */
+export const FALLBACK_ALBUM_META: AlbumMetaCollection = {
+  laValigia: {
+    artworkUrl:
+      'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8e/7c/7b/8e7c7b0a-87e7-f4a8-5380-4937ab104ecf/cover.jpg/600x600bb.jpg',
+    appleMusicUrl: 'https://music.apple.com/jp/album/la-valigia/1865439427?uo=4',
+  },
+  fluctus: {
+    artworkUrl:
+      'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a7/a6/52/a7a65238-5387-db2d-7d9e-792dfa0f8aab/cover.jpg/600x600bb.jpg',
+    appleMusicUrl: 'https://music.apple.com/jp/album/fluctus/1807945797?uo=4',
+  },
+};
+
+export const APPLE_API_HEADERS: Record<string, string> = {
+  Accept: 'application/json',
+  'Accept-Language': 'ja-JP,ja;q=0.9',
+  'User-Agent':
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+};
+
 /**
  * Validates that an artwork URL is HTTPS on an official mzstatic.com domain
  * and upgrades the thumbnail size suffix (e.g. 100x100bb.jpg) to 600x600bb.jpg.
@@ -154,14 +184,14 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 async function fetchItunesJson(
   url: string,
   fetchImpl: FetchLike,
-  timeoutMs = 6000,
+  timeoutMs = 8000,
 ): Promise<ItunesAlbumResult[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url, {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: APPLE_API_HEADERS,
       signal: controller.signal,
     });
     if (!res.ok) return [];
@@ -176,27 +206,29 @@ async function fetchItunesJson(
 
 /**
  * Queries Apple's public iTunes API for official artwork URLs and Apple Music links.
+ * Live verified results always take priority; if upstream requests fail, time out,
+ * or are throttled at the edge, falls back to verified official Apple CDN URLs.
  * Never downloads or proxies image binaries.
  */
-export async function fetchAlbumMetaFromApple(
+export async function resolveAlbumMeta(
   fetchImpl: FetchLike = fetch,
-): Promise<AlbumMetaCollection> {
+): Promise<AlbumMetaResolution> {
   const lookupResults = await fetchItunesJson(ARTIST_LOOKUP_URL, fetchImpl);
-  let laValigia = findVerifiedAlbumMeta(lookupResults, 'laValigia');
-  let fluctus = findVerifiedAlbumMeta(lookupResults, 'fluctus');
+  let liveLaValigia = findVerifiedAlbumMeta(lookupResults, 'laValigia');
+  let liveFluctus = findVerifiedAlbumMeta(lookupResults, 'fluctus');
 
   const fallbackTasks: Array<Promise<void>> = [];
-  if (!laValigia.artworkUrl) {
+  if (!liveLaValigia.artworkUrl) {
     fallbackTasks.push(
       fetchItunesJson(SEARCH_URLS.laValigia, fetchImpl).then((results) => {
-        laValigia = findVerifiedAlbumMeta(results, 'laValigia');
+        liveLaValigia = findVerifiedAlbumMeta(results, 'laValigia');
       }),
     );
   }
-  if (!fluctus.artworkUrl) {
+  if (!liveFluctus.artworkUrl) {
     fallbackTasks.push(
       fetchItunesJson(SEARCH_URLS.fluctus, fetchImpl).then((results) => {
-        fluctus = findVerifiedAlbumMeta(results, 'fluctus');
+        liveFluctus = findVerifiedAlbumMeta(results, 'fluctus');
       }),
     );
   }
@@ -205,5 +237,26 @@ export async function fetchAlbumMetaFromApple(
     await Promise.all(fallbackTasks);
   }
 
-  return { laValigia, fluctus };
+  const fromLive = Boolean(liveLaValigia.artworkUrl && liveFluctus.artworkUrl);
+
+  const laValigia: AlbumMetaEntry = {
+    artworkUrl: liveLaValigia.artworkUrl ?? FALLBACK_ALBUM_META.laValigia.artworkUrl,
+    appleMusicUrl: liveLaValigia.appleMusicUrl ?? FALLBACK_ALBUM_META.laValigia.appleMusicUrl,
+  };
+  const fluctus: AlbumMetaEntry = {
+    artworkUrl: liveFluctus.artworkUrl ?? FALLBACK_ALBUM_META.fluctus.artworkUrl,
+    appleMusicUrl: liveFluctus.appleMusicUrl ?? FALLBACK_ALBUM_META.fluctus.appleMusicUrl,
+  };
+
+  return {
+    albums: { laValigia, fluctus },
+    fromLive,
+  };
+}
+
+export async function fetchAlbumMetaFromApple(
+  fetchImpl: FetchLike = fetch,
+): Promise<AlbumMetaCollection> {
+  const { albums } = await resolveAlbumMeta(fetchImpl);
+  return albums;
 }

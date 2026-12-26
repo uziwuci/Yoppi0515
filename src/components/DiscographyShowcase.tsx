@@ -206,8 +206,8 @@ function AlbumCard({
           data-disc-out={discOut ? 'true' : 'false'}
           data-hover-suppressed={hoverSuppressed ? 'true' : 'false'}
           aria-expanded={discOut}
-          aria-label={`${album.title} — ${t.albumTapHint}`}
-          className="album-stage relative mx-auto mb-7 flex w-full max-w-[340px] cursor-pointer items-center justify-start text-left focus-visible:outline-offset-4 sm:mx-0"
+          aria-label={`${album.title} — ${t.albumThemeHint}`}
+          className="album-stage relative mx-auto mb-3 flex w-full max-w-[340px] cursor-pointer items-center justify-start text-left transition-transform duration-200 active:scale-[0.985] focus-visible:outline-offset-4 sm:mx-0"
         >
           <div className="relative aspect-square w-[74%] sm:w-[72%]">
             {/* Sliding Vinyl Disc with Micro-Grooves & Custom Center Label */}
@@ -258,6 +258,10 @@ function AlbumCard({
             </div>
           </div>
         </button>
+
+        <p className="mb-6 text-center text-[11px] tracking-[0.06em] text-[var(--ink-muted)] sm:text-left">
+          {t.albumThemeHint}
+        </p>
 
         {/* Title & Concept */}
         <div className="flex items-baseline justify-between gap-3">

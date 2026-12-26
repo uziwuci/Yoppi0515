@@ -1,8 +1,8 @@
-import { fetchAlbumMetaFromApple } from '../../functions-lib/albumMeta';
+import { resolveAlbumMeta } from '../../functions-lib/albumMeta';
 import type { Env } from '../../functions-lib/shared';
 
 const FULL_CACHE_CONTROL = 'public, max-age=86400, s-maxage=86400';
-const PARTIAL_CACHE_CONTROL = 'public, max-age=300';
+const FALLBACK_CACHE_CONTROL = 'public, max-age=3600, s-maxage=3600';
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request } = context;
@@ -11,7 +11,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     typeof caches !== 'undefined'
       ? (caches as unknown as { default?: Cache }).default
       : undefined;
-  const cacheKey = new Request(new URL('/api/album-meta', request.url).toString(), {
+  // Versioned cache key bypasses any previously cached null payload at the edge.
+  const cacheKey = new Request(new URL('/api/album-meta?v=2', request.url).toString(), {
     method: 'GET',
   });
 
@@ -24,9 +25,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }
   }
 
-  const albums = await fetchAlbumMetaFromApple();
-  const fullyResolved = Boolean(albums.laValigia.artworkUrl && albums.fluctus.artworkUrl);
-  const cacheControl = fullyResolved ? FULL_CACHE_CONTROL : PARTIAL_CACHE_CONTROL;
+  const { albums, fromLive } = await resolveAlbumMeta();
+  const cacheControl = fromLive ? FULL_CACHE_CONTROL : FALLBACK_CACHE_CONTROL;
 
   const response = new Response(JSON.stringify({ ok: true, albums }), {
     status: 200,
