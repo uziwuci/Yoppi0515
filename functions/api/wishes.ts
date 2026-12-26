@@ -1,16 +1,15 @@
 import {
   type Env,
   type WishRow,
-  type WishStatus,
   BIRTHDAY_UTC_MS,
   PUBLIC_APPROVED_SQL,
   checkOrigin,
   checkRateLimit,
-  containsBlockedWord,
   isBirthdayUnlocked,
-  isModerationRequired,
   isValidSkin,
   jsonResponse,
+  loadModerationSettings,
+  resolveWishModerationOutcome,
   sanitizeText,
   serializeWishRow,
   unicodeLength,
@@ -142,13 +141,58 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'Message must be 1 to 200 characters.' }, 400);
   }
 
-  const isBlocked = containsBlockedWord(nickname, message, env.BLOCKED_WORDS);
-  const requireModeration = isModerationRequired(env);
-  const status: WishStatus = isBlocked
-    ? 'blocked'
-    : requireModeration
-      ? 'pending'
-      : 'approved';
+  const settings = await loadModerationSettings(env.DB, env);
+  const outcome = resolveWishModerationOutcome(nickname, message, settings);
+
+  if (outcome.action === 'reject') {
+    // Explicit rejection: do not insert and never expose which word matched.
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'BLOCKED_CONTENT',
+        error: 'Submission contains disallowed content.',
+      },
+      400,
+    );
+  }
+
+  const url = new URL(request.url);
+  const unlocked = isBirthdayUnlocked(url);
+
+  if (outcome.action === 'drop') {
+    // Silent drop: do not insert, return a normal-shaped response without leaking drop state.
+    let nextId = 1;
+    try {
+      const nextRow = await env.DB.prepare(
+        'SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM wishes',
+      ).first<{ next_id: number }>();
+      if (nextRow && Number.isFinite(nextRow.next_id) && nextRow.next_id > 0) {
+        nextId = nextRow.next_id;
+      }
+    } catch {
+      nextId = 1;
+    }
+
+    const syntheticRow: WishRow = {
+      id: nextId,
+      nickname,
+      message,
+      skin,
+      is_capsule: isCapsule ? 1 : 0,
+      likes: 0,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+
+    return jsonResponse(
+      {
+        ok: true,
+        pending: true,
+        wish: serializeWishRow(syntheticRow, unlocked),
+      },
+      201,
+    );
+  }
 
   try {
     const inserted = await env.DB.prepare(
@@ -156,20 +200,18 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        VALUES (?, ?, ?, ?, 0, ?)
        RETURNING id, nickname, message, skin, is_capsule, likes, status, created_at`,
     )
-      .bind(nickname, message, skin, isCapsule ? 1 : 0, status)
+      .bind(nickname, message, skin, isCapsule ? 1 : 0, outcome.status)
       .first<WishRow>();
 
     if (!inserted) {
       return jsonResponse({ ok: false, error: 'Failed to persist wish.' }, 500);
     }
 
-    const url = new URL(request.url);
-    const unlocked = isBirthdayUnlocked(url);
     // Never reveal internal status ('blocked' vs 'pending') or which word matched.
     return jsonResponse(
       {
         ok: true,
-        pending: status !== 'approved',
+        pending: outcome.pending,
         wish: serializeWishRow(inserted, unlocked),
       },
       201,

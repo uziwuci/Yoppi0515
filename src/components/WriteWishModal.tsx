@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Lock, Send, X, Loader2 } from 'lucide-react';
+import { AlertCircle, Lock, Send, X, Loader2 } from 'lucide-react';
 import type { Lang, WishItem, WishSkin } from '../types';
 import { COPY, QUICK_STAMPS, SKIN_META } from '../data/i18n';
 import { BIRTHDAY_UTC_MS } from '../utils/time';
@@ -15,7 +15,7 @@ interface WriteWishModalProps {
     message: string;
     skin: WishSkin;
     is_capsule: boolean;
-  }) => Promise<WishItem | null>;
+  }) => Promise<{ ok: true; wish: WishItem } | { ok: false; error?: string }>;
 }
 
 const SKIN_OPTIONS: WishSkin[] = ['fluctus', 'valigia', 'page', 'live'];
@@ -190,17 +190,20 @@ export function WriteWishModal({
     }
     setErrorMsg(null);
 
-    const created = await onSubmit({
+    const result = await onSubmit({
       nickname: cleanNick,
       message: cleanMsg,
       skin,
       is_capsule: pastBirthday ? false : isCapsule,
     });
 
-    if (created) {
+    if (result.ok) {
       setNickname('');
       setMessage('');
       setIsCapsule(false);
+      setErrorMsg(null);
+    } else {
+      setErrorMsg(result.error ?? t.submitErrorToast);
     }
   };
 
@@ -383,9 +386,13 @@ export function WriteWishModal({
           </div>
 
           {errorMsg && (
-            <p role="alert" className="text-[12px] text-rose-600">
-              {errorMsg}
-            </p>
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#9E4553]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span>{errorMsg}</span>
+            </div>
           )}
 
           {/* Footer Submit Row */}

@@ -16,6 +16,7 @@ import {
   isPreviewParamActive,
 } from './utils/time';
 import {
+  ApiHttpError,
   createWish,
   fetchStats,
   fetchWishes,
@@ -278,7 +279,7 @@ export default function App() {
     message: string;
     skin: WishSkin;
     is_capsule: boolean;
-  }): Promise<WishItem | null> => {
+  }): Promise<{ ok: true; wish: WishItem } | { ok: false; error?: string }> => {
     setSubmittingWish(true);
     try {
       const res = await createWish(payload, previewActive && isCelebration);
@@ -304,10 +305,14 @@ export default function App() {
         target: created,
         overrideMessage: payload.message,
       });
-      return created;
-    } catch {
+      return { ok: true, wish: created };
+    } catch (err) {
+      if (err instanceof ApiHttpError && err.code === 'BLOCKED_CONTENT') {
+        showToast(t.submitBlockedError);
+        return { ok: false, error: t.submitBlockedError };
+      }
       showToast(t.submitErrorToast);
-      return null;
+      return { ok: false, error: t.submitErrorToast };
     } finally {
       setSubmittingWish(false);
     }

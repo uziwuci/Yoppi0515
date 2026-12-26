@@ -5,8 +5,8 @@ import {
   checkOrigin,
   checkRateLimit,
   createAdminSessionToken,
-  isModerationRequired,
   jsonResponse,
+  loadModerationSettings,
   timingSafePasswordEquals,
 } from '../../../functions-lib/shared';
 
@@ -51,11 +51,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'Invalid password.' }, 401);
   }
 
-  const token = await createAdminSessionToken(env.ADMIN_PASSWORD);
+  const [token, settings] = await Promise.all([
+    createAdminSessionToken(env.ADMIN_PASSWORD),
+    loadModerationSettings(env.DB, env),
+  ]);
   return jsonResponse(
     {
       ok: true,
-      moderation_required: isModerationRequired(env),
+      moderation_required: settings.require_moderation,
     },
     200,
     {

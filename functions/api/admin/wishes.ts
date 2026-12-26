@@ -4,10 +4,10 @@ import {
   type WishStatus,
   PUBLIC_APPROVED_SQL,
   isAdminAuthenticated,
-  isModerationRequired,
   isValidSkin,
   isValidStatus,
   jsonResponse,
+  loadModerationSettings,
   normalizeEffectiveStatus,
 } from '../../../functions-lib/shared';
 
@@ -49,7 +49,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
           ? "status = 'pending'"
           : "status = 'blocked'";
 
-    const [rowsResult, countsResult] = await Promise.all([
+    const [rowsResult, countsResult, settings] = await Promise.all([
       env.DB.prepare(
         `SELECT id, nickname, message, skin, is_capsule, likes, created_at,
                 COALESCE(NULLIF(status, ''), 'approved') AS status
@@ -66,6 +66,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
          FROM wishes
          GROUP BY effective_status`,
       ).all<CountRow>(),
+      loadModerationSettings(env.DB, env),
     ]);
 
     const counts: Record<WishStatus, number> = {
@@ -101,7 +102,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       page,
       limit,
       has_more: offset + wishes.length < total,
-      moderation_required: isModerationRequired(env),
+      moderation_required: settings.require_moderation,
     });
   } catch {
     return jsonResponse({ ok: false, error: 'Failed to load wishes for moderation.' }, 500);

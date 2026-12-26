@@ -98,15 +98,22 @@ npx wrangler d1 execute yoppi0515-db --remote --file=./schema.sql
 ALTER TABLE wishes ADD COLUMN status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'pending', 'blocked'));
 CREATE INDEX IF NOT EXISTS idx_wishes_status_id ON wishes (status, id DESC);
 CREATE INDEX IF NOT EXISTS idx_wishes_status_skin_id ON wishes (status, skin, id DESC);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 ```
 
 ### 2. Cloudflare Pages 环境变量（Settings → Environment variables）
 
 | 变量名 | 说明 |
 | --- | --- |
-| `ADMIN_PASSWORD` | 审核后台 `/admin` 登录密码（建议设为 Secret 类型，强密码） |
-| `REQUIRE_MODERATION` | `true`（默认，新留言先进入待审核）或 `false`（未命中屏蔽词直接公开） |
-| `BLOCKED_WORDS` | 逗号分隔的屏蔽词列表（可含中/日/英文；后端会自动清洗空格、零宽字符、全角及标点后匹配） |
+| `ADMIN_PASSWORD` | 审核后台 `/admin` 登录密码（仅存环境变量，建议设为 Secret 类型，强密码） |
+| `REQUIRE_MODERATION` | 初始默认值：`true`（先审后发）或 `false`（未命中屏蔽词直接公开） |
+| `BLOCKED_WORDS` | 初始默认逗号分隔屏蔽词列表（可含中/日/英文；后端会自动清洗空格、零宽字符、全角及标点后匹配） |
 
-配置完成后重新触发一次部署，访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可按「待审核 / 已公开 / 已拦截」筛选并一键通过或彻底删除。
-
+配置完成后访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可：
+- 按「待审核 / 已公开 / 已拦截」筛选并一键通过或彻底删除。
+- 在「规则设置」标签页实时管理审核模式、违禁词处理方式（前台报错拒收 / 静默进已拦截 / 静默丢弃不入库）及屏蔽词增删（支持中/英文逗号批量导入）。保存后持久化写入 D1 `app_settings` 并立即生效，**优先级高于环境变量** `REQUIRE_MODERATION` / `BLOCKED_WORDS`（无需修改环境变量或重新部署）。

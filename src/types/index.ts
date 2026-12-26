@@ -79,6 +79,19 @@ export interface AdminCounts {
   blocked: number;
 }
 
+export type BlockedAction = 'reject' | 'block' | 'drop';
+
+export interface ModerationSettings {
+  require_moderation: boolean;
+  blocked_action: BlockedAction;
+  blocked_words: string[];
+}
+
+export interface AdminSettingsResponse {
+  ok: boolean;
+  settings: ModerationSettings;
+}
+
 export interface AdminWishesResponse {
   ok: boolean;
   wishes: AdminWishItem[];

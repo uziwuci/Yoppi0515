@@ -14,6 +14,23 @@ export type WishSkin = (typeof VALID_SKINS)[number];
 export const VALID_STATUSES = ['approved', 'pending', 'blocked'] as const;
 export type WishStatus = (typeof VALID_STATUSES)[number];
 
+export const VALID_BLOCKED_ACTIONS = ['reject', 'block', 'drop'] as const;
+export type BlockedAction = (typeof VALID_BLOCKED_ACTIONS)[number];
+
+export const MAX_BLOCKED_WORDS = 500;
+export const MAX_BLOCKED_WORD_LENGTH = 60;
+
+export interface ModerationSettings {
+  require_moderation: boolean;
+  blocked_action: BlockedAction;
+  blocked_words: string[];
+}
+
+export type WishModerationOutcome =
+  | { action: 'reject'; pending: false }
+  | { action: 'drop'; pending: true }
+  | { action: 'insert'; status: WishStatus; pending: boolean };
+
 /**
  * Legacy-compatible filter: existing rows whose status is NULL or empty string
  * are treated as 'approved' alongside rows explicitly set to 'approved'.
@@ -52,6 +69,12 @@ export function isValidSkin(value: unknown): value is WishSkin {
 
 export function isValidStatus(value: unknown): value is WishStatus {
   return typeof value === 'string' && (VALID_STATUSES as readonly string[]).includes(value);
+}
+
+export function isValidBlockedAction(value: unknown): value is BlockedAction {
+  return (
+    typeof value === 'string' && (VALID_BLOCKED_ACTIONS as readonly string[]).includes(value)
+  );
 }
 
 export function normalizeEffectiveStatus(value: unknown): WishStatus {
@@ -137,6 +160,49 @@ export function parseBlockedWords(raw?: string): string[] {
     .filter((token) => token.length > 0);
 }
 
+/**
+ * Cleans and deduplicates raw blocked word entries while preserving the first
+ * readable display form. Deduplication is performed on the normalized form so
+ * visually/functionally equivalent duplicates are collapsed.
+ */
+export function sanitizeBlockedWordList(items: readonly unknown[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    if (unicodeLength(trimmed) > MAX_BLOCKED_WORD_LENGTH) continue;
+    const normalized = normalizeForModeration(trimmed);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+export function parseRawBlockedWordsEnv(raw?: string): string[] {
+  if (!raw) return [];
+  return sanitizeBlockedWordList(raw.split(/[,，\n]/));
+}
+
+export function containsBlockedWordFromList(
+  nickname: string,
+  message: string,
+  blockedWords: readonly string[],
+): boolean {
+  if (blockedWords.length === 0) return false;
+  const cleanNick = normalizeForModeration(nickname);
+  const cleanMsg = normalizeForModeration(message);
+  for (const rawWord of blockedWords) {
+    const cleanWord = normalizeForModeration(rawWord);
+    if (cleanWord.length > 0 && (cleanNick.includes(cleanWord) || cleanMsg.includes(cleanWord))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function containsBlockedWord(
   nickname: string,
   message: string,
@@ -147,6 +213,119 @@ export function containsBlockedWord(
   const cleanNick = normalizeForModeration(nickname);
   const cleanMsg = normalizeForModeration(message);
   return words.some((word) => cleanNick.includes(word) || cleanMsg.includes(word));
+}
+
+/**
+ * Loads live moderation settings with strict D1-over-env priority per key:
+ * - Only when a key is absent from `app_settings` does it fall back to env vars.
+ * - An explicit empty JSON array `[]` stored in D1 overrides `env.BLOCKED_WORDS`.
+ * - If `app_settings` has not been created yet, gracefully falls back to env vars
+ *   so existing deployments never fail with HTTP 500 prior to running migration SQL.
+ */
+export async function loadModerationSettings(
+  db: D1Database,
+  env: Env,
+): Promise<ModerationSettings> {
+  const rowMap = new Map<string, string>();
+  try {
+    const res = await db
+      .prepare(
+        "SELECT key, value FROM app_settings WHERE key IN ('require_moderation', 'blocked_action', 'blocked_words')",
+      )
+      .all<{ key: string; value: string }>();
+    for (const row of res.results ?? []) {
+      if (typeof row.key === 'string' && typeof row.value === 'string') {
+        rowMap.set(row.key, row.value);
+      }
+    }
+  } catch {
+    // Graceful fallback when app_settings table is not yet created
+  }
+
+  let requireModeration: boolean;
+  if (rowMap.has('require_moderation')) {
+    const raw = rowMap.get('require_moderation')!.trim().toLowerCase();
+    requireModeration = raw !== 'false' && raw !== '0' && raw !== 'no';
+  } else {
+    requireModeration = isModerationRequired(env);
+  }
+
+  let blockedAction: BlockedAction = 'block';
+  if (rowMap.has('blocked_action')) {
+    const candidate = rowMap.get('blocked_action')!.trim();
+    if (isValidBlockedAction(candidate)) {
+      blockedAction = candidate;
+    }
+  }
+
+  let blockedWords: string[];
+  if (rowMap.has('blocked_words')) {
+    try {
+      const parsed: unknown = JSON.parse(rowMap.get('blocked_words')!);
+      if (Array.isArray(parsed)) {
+        blockedWords = sanitizeBlockedWordList(parsed);
+      } else {
+        blockedWords = parseRawBlockedWordsEnv(env.BLOCKED_WORDS);
+      }
+    } catch {
+      blockedWords = parseRawBlockedWordsEnv(env.BLOCKED_WORDS);
+    }
+  } else {
+    blockedWords = parseRawBlockedWordsEnv(env.BLOCKED_WORDS);
+  }
+
+  return {
+    require_moderation: requireModeration,
+    blocked_action: blockedAction,
+    blocked_words: blockedWords,
+  };
+}
+
+export async function saveModerationSettings(
+  db: D1Database,
+  settings: ModerationSettings,
+): Promise<ModerationSettings> {
+  const cleanedWords = sanitizeBlockedWordList(settings.blocked_words);
+  const normalized: ModerationSettings = {
+    require_moderation: Boolean(settings.require_moderation),
+    blocked_action: isValidBlockedAction(settings.blocked_action)
+      ? settings.blocked_action
+      : 'block',
+    blocked_words: cleanedWords,
+  };
+
+  const upsertSql = `INSERT INTO app_settings (key, value, updated_at)
+     VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`;
+
+  await db.batch([
+    db.prepare(upsertSql).bind('require_moderation', normalized.require_moderation ? 'true' : 'false'),
+    db.prepare(upsertSql).bind('blocked_action', normalized.blocked_action),
+    db.prepare(upsertSql).bind('blocked_words', JSON.stringify(normalized.blocked_words)),
+  ]);
+
+  return normalized;
+}
+
+export function resolveWishModerationOutcome(
+  nickname: string,
+  message: string,
+  settings: ModerationSettings,
+): WishModerationOutcome {
+  if (containsBlockedWordFromList(nickname, message, settings.blocked_words)) {
+    if (settings.blocked_action === 'reject') {
+      return { action: 'reject', pending: false };
+    }
+    if (settings.blocked_action === 'drop') {
+      return { action: 'drop', pending: true };
+    }
+    return { action: 'insert', status: 'blocked', pending: true };
+  }
+
+  if (settings.require_moderation) {
+    return { action: 'insert', status: 'pending', pending: true };
+  }
+  return { action: 'insert', status: 'approved', pending: false };
 }
 
 export function unicodeLength(str: string): number {

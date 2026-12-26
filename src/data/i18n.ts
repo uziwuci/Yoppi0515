@@ -161,6 +161,7 @@ export interface Dictionary {
   submitSuccessToast: string;
   submitCapsuleSuccessToast: string;
   submitPendingToast: string;
+  submitBlockedError: string;
   submitErrorToast: string;
   randomModalTitle: string;
   randomDrawAgain: string;
@@ -274,6 +275,7 @@ export const COPY: Record<Lang, Dictionary> = {
     submitSuccessToast: '祝福のメッセージを届けました',
     submitCapsuleSuccessToast: '05.15 タイムカプセルに封印しました',
     submitPendingToast: 'メッセージを受け付けました。確認後に公開されます',
+    submitBlockedError: '送信できない内容が含まれています。修正してからもう一度お試しください',
     submitErrorToast: '送信に失敗しました。内容をご確認のうえ再度お試しください。',
     randomModalTitle: '届いた祝福を1枚めくる',
     randomDrawAgain: 'もう1枚めくる',
@@ -386,6 +388,7 @@ export const COPY: Record<Lang, Dictionary> = {
     submitSuccessToast: '祝福已成功寄出',
     submitCapsuleSuccessToast: '已封存进 05.15 时间胶囊',
     submitPendingToast: '祝福已收到，审核通过后将展示在页面上',
+    submitBlockedError: '包含无法提交的内容，请修改后重试',
     submitErrorToast: '提交失败，请检查输入内容后重试。',
     randomModalTitle: '随机翻阅一张祝福',
     randomDrawAgain: '再翻阅一张',

@@ -2,28 +2,63 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Check,
+  Loader2,
   Lock,
   LogOut,
-  Loader2,
+  Plus,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-react';
-import type { AdminCounts, AdminWishItem, WishStatus } from '../types';
+import type {
+  AdminCounts,
+  AdminWishItem,
+  BlockedAction,
+  ModerationSettings,
+  WishStatus,
+} from '../types';
 import {
   AdminApiError,
   adminLogin,
   adminLogout,
   approveAdminWish,
   deleteAdminWish,
+  fetchAdminSettings,
   fetchAdminWishes,
+  updateAdminSettings,
 } from '../utils/api';
 import { formatShortDate, formatWishNumber } from '../utils/time';
+
+type AdminTab = WishStatus | 'settings';
 
 const STATUS_TABS: Array<{ key: WishStatus; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'approved', label: '已公开' },
   { key: 'blocked', label: '已拦截' },
+];
+
+const BLOCKED_ACTION_OPTIONS: Array<{
+  key: BlockedAction;
+  label: string;
+  desc: string;
+}> = [
+  {
+    key: 'reject',
+    label: '前台报错拒收',
+    desc: '直接向提交者报错拒收，不入库并保留输入内容。',
+  },
+  {
+    key: 'block',
+    label: '静默进已拦截',
+    desc: '前台显示正常提交成功，静默写入后台「已拦截」列表。',
+  },
+  {
+    key: 'drop',
+    label: '静默丢弃不入库',
+    desc: '前台显示正常提交成功，直接丢弃且不写入数据库。',
+  },
 ];
 
 const SKIN_LABELS: Record<AdminWishItem['skin'], string> = {
@@ -32,6 +67,19 @@ const SKIN_LABELS: Record<AdminWishItem['skin'], string> = {
   page: 'Page',
   live: 'Live',
 };
+
+const MAX_BLOCKED_WORDS = 500;
+const MAX_BLOCKED_WORD_LENGTH = 60;
+
+function normalizeWordKey(input: string): string {
+  return input
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(
+      /[\s\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\p{P}\p{S}\p{Z}\p{Cf}]+/gu,
+      '',
+    );
+}
 
 function mapAdminError(err: unknown): string {
   if (err instanceof AdminApiError) {
@@ -58,7 +106,7 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [activeStatus, setActiveStatus] = useState<WishStatus>('pending');
+  const [activeTab, setActiveTab] = useState<AdminTab>('pending');
   const [wishes, setWishes] = useState<AdminWishItem[]>([]);
   const [counts, setCounts] = useState<AdminCounts>({
     pending: 0,
@@ -74,6 +122,17 @@ export default function AdminPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  const [settings, setSettings] = useState<ModerationSettings>({
+    require_moderation: true,
+    blocked_action: 'block',
+    blocked_words: [],
+  });
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [loadingSettings, setLoadingSettings] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [wordInput, setWordInput] = useState('');
 
   // Set page metadata & noindex robots tag strictly for /admin
   useEffect(() => {
@@ -108,6 +167,28 @@ export default function AdminPage() {
     }, 2600);
   }, []);
 
+  const loadSettings = useCallback(async () => {
+    setLoadingSettings(true);
+    setSettingsError(null);
+    try {
+      const res = await fetchAdminSettings();
+      setSettings(res.settings);
+      setModerationRequired(res.settings.require_moderation);
+      setSettingsLoaded(true);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setSettingsError(mapAdminError(err));
+      }
+    } finally {
+      setLoadingSettings(false);
+    }
+  }, []);
+
   const loadWishes = useCallback(
     async (status: WishStatus, targetPage: number, append: boolean) => {
       if (append) {
@@ -128,6 +209,7 @@ export default function AdminPage() {
         if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
           setAuthed(false);
           setWishes([]);
+          setSettingsLoaded(false);
         } else {
           setListError(mapAdminError(err));
         }
@@ -152,6 +234,17 @@ export default function AdminPage() {
         setHasMore(res.has_more);
         setModerationRequired(res.moderation_required);
         setWishes(res.wishes);
+        // Preload settings silently so header/rules stay aligned
+        try {
+          const sRes = await fetchAdminSettings();
+          if (active) {
+            setSettings(sRes.settings);
+            setModerationRequired(sRes.settings.require_moderation);
+            setSettingsLoaded(true);
+          }
+        } catch {
+          // Will retry when user switches to settings tab
+        }
       } catch (err) {
         if (!active) return;
         if (err instanceof AdminApiError && err.code !== 'UNAUTHORIZED') {
@@ -181,8 +274,8 @@ export default function AdminPage() {
       setModerationRequired(res.moderation_required);
       setPassword('');
       setAuthed(true);
-      setActiveStatus('pending');
-      await loadWishes('pending', 1, false);
+      setActiveTab('pending');
+      await Promise.all([loadWishes('pending', 1, false), loadSettings()]);
     } catch (err) {
       setAuthError(mapAdminError(err));
     } finally {
@@ -199,13 +292,136 @@ export default function AdminPage() {
     setAuthed(false);
     setWishes([]);
     setConfirmDeleteId(null);
+    setSettingsLoaded(false);
+    setSettingsError(null);
+    setWordInput('');
     setAuthError(null);
   };
 
-  const handleSelectStatus = (nextStatus: WishStatus) => {
-    setActiveStatus(nextStatus);
+  const handleSelectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
     setConfirmDeleteId(null);
-    void loadWishes(nextStatus, 1, false);
+    if (tab === 'settings') {
+      if (!settingsLoaded) {
+        void loadSettings();
+      }
+    } else {
+      void loadWishes(tab, 1, false);
+    }
+  };
+
+  const handleRefresh = () => {
+    if (activeTab === 'settings') {
+      void loadSettings();
+    } else {
+      void loadWishes(activeTab, 1, false);
+    }
+  };
+
+  const persistSettings = useCallback(
+    async (patch: Partial<ModerationSettings>, successText: string) => {
+      if (savingSettings) return;
+      setSavingSettings(true);
+      setSettingsError(null);
+      try {
+        const res = await updateAdminSettings(patch);
+        setSettings(res.settings);
+        setModerationRequired(res.settings.require_moderation);
+        setSettingsLoaded(true);
+        flashNotice(successText);
+      } catch (err) {
+        if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+          setAuthed(false);
+          setWishes([]);
+          setSettingsLoaded(false);
+          setAuthError('登录已过期，请重新登录。');
+        } else {
+          setSettingsError(mapAdminError(err));
+        }
+      } finally {
+        setSavingSettings(false);
+      }
+    },
+    [flashNotice, savingSettings],
+  );
+
+  const handleToggleModeration = (nextRequire: boolean) => {
+    if (savingSettings || settings.require_moderation === nextRequire) return;
+    void persistSettings(
+      { require_moderation: nextRequire },
+      nextRequire ? '已切换为「先审后发」' : '已切换为「自动上墙」',
+    );
+  };
+
+  const handleSelectBlockedAction = (nextAction: BlockedAction) => {
+    if (savingSettings || settings.blocked_action === nextAction) return;
+    const label = BLOCKED_ACTION_OPTIONS.find((item) => item.key === nextAction)?.label ?? nextAction;
+    void persistSettings({ blocked_action: nextAction }, `违禁词处理已设为「${label}」`);
+  };
+
+  const handleAddWords = async (e: FormEvent) => {
+    e.preventDefault();
+    if (savingSettings) return;
+    const rawTokens = wordInput.split(/[,，\n]/);
+    const existingKeys = new Set(settings.blocked_words.map((w) => normalizeWordKey(w)));
+    const additions: string[] = [];
+    let skippedTooLong = 0;
+
+    for (const raw of rawTokens) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      if (Array.from(trimmed).length > MAX_BLOCKED_WORD_LENGTH) {
+        skippedTooLong += 1;
+        continue;
+      }
+      const key = normalizeWordKey(trimmed);
+      if (!key || existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      additions.push(trimmed);
+    }
+
+    if (additions.length === 0) {
+      setSettingsError(
+        skippedTooLong > 0
+          ? `单个屏蔽词请勿超过 ${MAX_BLOCKED_WORD_LENGTH} 字。`
+          : '未发现可添加的新词（可能为空、纯标点或已存在）。',
+      );
+      return;
+    }
+
+    const nextList = [...settings.blocked_words, ...additions];
+    if (nextList.length > MAX_BLOCKED_WORDS) {
+      setSettingsError(`屏蔽词数量上限为 ${MAX_BLOCKED_WORDS} 个，请先精简后再添加。`);
+      return;
+    }
+
+    setSavingSettings(true);
+    setSettingsError(null);
+    try {
+      const res = await updateAdminSettings({ blocked_words: nextList });
+      setSettings(res.settings);
+      setModerationRequired(res.settings.require_moderation);
+      setSettingsLoaded(true);
+      setWordInput('');
+      flashNotice(`已添加 ${additions.length} 个屏蔽词`);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setSettingsError(mapAdminError(err));
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleRemoveWord = (targetWord: string) => {
+    if (savingSettings) return;
+    const nextList = settings.blocked_words.filter((item) => item !== targetWord);
+    void persistSettings({ blocked_words: nextList }, `已移除「${targetWord}」`);
   };
 
   const handleApprove = async (item: AdminWishItem) => {
@@ -287,7 +503,12 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <form onSubmit={(e) => { void handleLogin(e); }} className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              void handleLogin(e);
+            }}
+            className="space-y-4"
+          >
             <div>
               <label
                 htmlFor="admin-password-input"
@@ -353,31 +574,37 @@ export default function AdminPage() {
       <header className="sticky top-0 z-30 border-b border-[#147FA8]/16 bg-[#F4FAFC]/96">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="font-editorial-meta text-[11px] font-medium tracking-[0.16em] text-[#0F2638] whitespace-nowrap">
+            <span className="font-editorial-meta whitespace-nowrap text-[11px] font-medium tracking-[0.16em] text-[#0F2638]">
               05.15 / ADMIN
             </span>
             <span
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.04em] whitespace-nowrap ${
+              className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.04em] ${
                 moderationRequired
                   ? 'border-[#147FA8]/30 bg-[#E6F4FA] text-[#147FA8]'
                   : 'border-[#C8B9DF] bg-[#F4F0FA] text-[#5D4C7C]'
               }`}
             >
-              {moderationRequired ? '先审后发' : '直接公开'}
+              {moderationRequired ? '先审后发' : '自动上墙'}
             </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                void loadWishes(activeStatus, 1, false);
-              }}
-              aria-label="刷新列表"
+              onClick={handleRefresh}
+              aria-label={activeTab === 'settings' ? '刷新规则设置' : '刷新列表'}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#147FA8]/20 bg-white text-[#48697B] transition-colors hover:border-[#147FA8] hover:text-[#147FA8]"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 ${
+                  activeTab === 'settings'
+                    ? loadingSettings || savingSettings
+                      ? 'animate-spin'
+                      : ''
+                    : loadingList
+                      ? 'animate-spin'
+                      : ''
+                }`}
                 strokeWidth={1.5}
               />
             </button>
@@ -396,30 +623,30 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-4">
-        {/* Status Filter Tabs */}
+        {/* Status & Settings Tabs */}
         <div
           role="tablist"
-          aria-label="审核状态筛选"
-          className="mb-4 grid grid-cols-3 gap-2"
+          aria-label="审核后台分类"
+          className="mb-4 grid grid-cols-4 gap-1.5 sm:gap-2"
         >
           {STATUS_TABS.map((tab) => {
-            const active = activeStatus === tab.key;
+            const active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => handleSelectStatus(tab.key)}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 text-[12.5px] font-medium transition-colors ${
+                onClick={() => handleSelectTab(tab.key)}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[11.5px] font-medium transition-colors sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
                   active
                     ? 'border-[#147FA8] bg-[#0F2638] text-white'
                     : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span className="whitespace-nowrap">{tab.label}</span>
                 <span
-                  className={`font-editorial-num rounded-full px-1.5 py-0.5 text-[11px] leading-none ${
+                  className={`font-editorial-num rounded-full px-1.5 py-0.5 text-[10px] leading-none sm:text-[11px] ${
                     active ? 'bg-white/18 text-white' : 'bg-[#EEF7FA] text-[#48697B]'
                   }`}
                 >
@@ -428,6 +655,21 @@ export default function AdminPage() {
               </button>
             );
           })}
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'settings'}
+            onClick={() => handleSelectTab('settings')}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[11.5px] font-medium transition-colors sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
+              activeTab === 'settings'
+                ? 'border-[#147FA8] bg-[#0F2638] text-white'
+                : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <span className="whitespace-nowrap">规则设置</span>
+          </button>
         </div>
 
         {notice && (
@@ -439,144 +681,352 @@ export default function AdminPage() {
           </div>
         )}
 
-        {listError && (
-          <div
-            role="alert"
-            className="mb-3 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] text-[#9E4553]"
-          >
-            {listError}
-          </div>
-        )}
+        {activeTab === 'settings' ? (
+          <div className="space-y-4">
+            {settingsError && (
+              <div
+                role="alert"
+                className="rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#9E4553]"
+              >
+                {settingsError}
+              </div>
+            )}
 
-        {loadingList ? (
-          <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-[#6A8E9E]">
-            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-            <span>正在加载留言</span>
-          </div>
-        ) : wishes.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-[#147FA8]/24 bg-white/80 px-5 py-12 text-center">
-            <p className="font-editorial-serif text-[15px] text-[#48697B]">
-              当前分类暂无留言
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {wishes.map((item) => {
-              const isBusy = busyId === item.id;
-              const confirmingDelete = confirmDeleteId === item.id;
-              return (
-                <article
-                  key={item.id}
-                  className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]"
-                >
-                  {/* Top metadata row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#147FA8]/10 pb-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-editorial-num text-[12px] font-medium text-[#147FA8]">
-                        NO.{formatWishNumber(item.wish_number)}
-                      </span>
-                      <span className="font-editorial-meta rounded-full border border-[#147FA8]/18 bg-[#F4FAFC] px-2 py-0.5 text-[10px] text-[#48697B]">
-                        {SKIN_LABELS[item.skin]}
-                      </span>
-                      {item.is_capsule && (
-                        <span className="rounded-full border border-[#C8B9DF] bg-[#F4F0FA] px-2 py-0.5 text-[10px] text-[#5D4C7C]">
-                          时间胶囊
-                        </span>
-                      )}
+            {loadingSettings && !settingsLoaded ? (
+              <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-[#6A8E9E]">
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                <span>正在加载规则配置</span>
+              </div>
+            ) : (
+              <>
+                {/* 1. Moderation Mode Card */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                        审核模式
+                      </h2>
+                      <p className="mt-1 text-[11.5px] leading-relaxed text-[#6A8E9E]">
+                        修改后立即持久化至 D1，对后续提交即时生效。
+                      </p>
                     </div>
-                    <span className="font-editorial-num text-[11px] text-[#7B9AA8]">
-                      {formatShortDate(item.created_at)}
+                    {savingSettings && (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#147FA8]" strokeWidth={1.5} />
+                    )}
+                  </div>
+
+                  <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={savingSettings}
+                      onClick={() => handleToggleModeration(true)}
+                      className={`flex min-h-[56px] flex-col items-start justify-center rounded-[8px] border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                        settings.require_moderation
+                          ? 'border-[#147FA8] bg-[#EEF7FA] text-[#0F2638]'
+                          : 'border-[#147FA8]/18 bg-[#F9FCFD] text-[#48697B] hover:border-[#147FA8]/45'
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2 text-[13px] font-medium">
+                        <span>先审后发</span>
+                        {settings.require_moderation && (
+                          <Check className="h-4 w-4 text-[#147FA8]" strokeWidth={1.5} />
+                        )}
+                      </span>
+                      <span className="mt-0.5 text-[11px] leading-snug text-[#6A8E9E]">
+                        新留言进入待审核，通过后公开上墙。
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={savingSettings}
+                      onClick={() => handleToggleModeration(false)}
+                      className={`flex min-h-[56px] flex-col items-start justify-center rounded-[8px] border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                        !settings.require_moderation
+                          ? 'border-[#8C78B3] bg-[#F4F0FA] text-[#0F2638]'
+                          : 'border-[#147FA8]/18 bg-[#F9FCFD] text-[#48697B] hover:border-[#147FA8]/45'
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2 text-[13px] font-medium">
+                        <span>自动上墙（仅拦屏蔽词）</span>
+                        {!settings.require_moderation && (
+                          <Check className="h-4 w-4 text-[#5D4C7C]" strokeWidth={1.5} />
+                        )}
+                      </span>
+                      <span className="mt-0.5 text-[11px] leading-snug text-[#6A8E9E]">
+                        未命中屏蔽词的留言直接公开展示。
+                      </span>
+                    </button>
+                  </div>
+                </section>
+
+                {/* 2. Blocked Word Action Card */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                    违禁词处理方式
+                  </h2>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#6A8E9E]">
+                    选择当昵称或正文命中屏蔽词时的系统响应策略。任何策略均不暴露具体命中词。
+                  </p>
+
+                  <div className="mt-3.5 space-y-2">
+                    {BLOCKED_ACTION_OPTIONS.map((option) => {
+                      const active = settings.blocked_action === option.key;
+                      return (
+                        <button
+                          key={option.key}
+                          type="button"
+                          disabled={savingSettings}
+                          onClick={() => handleSelectBlockedAction(option.key)}
+                          className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                            active
+                              ? 'border-[#147FA8] bg-[#EEF7FA] text-[#0F2638]'
+                              : 'border-[#147FA8]/18 bg-[#F9FCFD] text-[#48697B] hover:border-[#147FA8]/45'
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-[13px] font-medium text-[#0F2638]">
+                              {option.label}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-[#6A8E9E]">
+                              {option.desc}
+                            </span>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              active
+                                ? 'border-[#147FA8] bg-[#147FA8] text-white'
+                                : 'border-[#147FA8]/30 bg-white'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3" strokeWidth={2} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 3. Blocked Words Manager Card */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                      屏蔽词管理
+                    </h2>
+                    <span className="font-editorial-num rounded-full border border-[#147FA8]/18 bg-[#EEF7FA] px-2.5 py-0.5 text-[11px] text-[#48697B]">
+                      {settings.blocked_words.length} 个
                     </span>
                   </div>
-
-                  {/* Body */}
-                  <p className="mt-3 text-[13px] font-medium text-[#0F2638]">
-                    {item.nickname}
-                  </p>
-                  <p className="mt-1.5 whitespace-pre-line break-words text-[13.5px] leading-[1.8] text-[#28485C]">
-                    {item.message}
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#6A8E9E]">
+                    自动统一全半角与大小写，并忽略空格、零宽字符及标点后校验昵称与正文。支持单条添加或用中/英文逗号批量导入。
                   </p>
 
-                  {/* Actions */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#147FA8]/10 pt-3">
-                    {activeStatus !== 'approved' && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          void handleApprove(item);
-                        }}
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#147FA8] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
-                      >
-                        {isBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                        ) : (
-                          <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        )}
-                        <span>通过</span>
-                      </button>
-                    )}
+                  <form
+                    onSubmit={(e) => {
+                      void handleAddWords(e);
+                    }}
+                    className="mt-3.5 flex gap-2"
+                  >
+                    <input
+                      id="admin-blocked-word-input"
+                      type="text"
+                      value={wordInput}
+                      onChange={(e) => {
+                        setWordInput(e.target.value);
+                        setSettingsError(null);
+                      }}
+                      disabled={savingSettings}
+                      placeholder="输入单个词，或用中/英文逗号批量导入"
+                      className="min-h-[44px] min-w-0 flex-1 rounded-[6px] border border-[#147FA8]/24 bg-[#F9FCFD] px-3 text-[13.5px] text-[#0F2638] placeholder:text-[#8CA3AE] focus:border-[#147FA8] focus:outline-none disabled:opacity-60"
+                    />
+                    <button
+                      id="admin-add-word-btn"
+                      type="submit"
+                      disabled={savingSettings || !wordInput.trim()}
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-[6px] bg-[#0F2638] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                    >
+                      <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span>添加</span>
+                    </button>
+                  </form>
 
-                    {confirmingDelete ? (
-                      <div className="flex flex-1 items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            void handleDelete(item);
-                          }}
-                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#B44658] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
-                        >
-                          {isBusy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                          ) : (
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          )}
-                          <span>确认删除</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#147FA8]/20 bg-white px-4 text-[12px] text-[#48697B]"
-                        >
-                          取消
-                        </button>
+                  <div className="mt-4">
+                    <p className="mb-2 text-[11.5px] text-[#6A8E9E]">
+                      已生效屏蔽词（{settings.blocked_words.length} 个）
+                    </p>
+                    {settings.blocked_words.length === 0 ? (
+                      <div className="rounded-[6px] border border-dashed border-[#147FA8]/22 bg-[#F9FCFD] px-4 py-6 text-center text-[12.5px] text-[#6A8E9E]">
+                        暂未配置屏蔽词
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => setConfirmDeleteId(item.id)}
-                        className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E8B2BA] bg-[#FDF1F3] px-4 text-[12.5px] font-medium text-[#9E4553] transition-colors hover:bg-[#FCE4E8] disabled:opacity-55 ${
-                          activeStatus === 'approved' ? 'flex-1' : ''
-                        }`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        <span>彻底删除</span>
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {settings.blocked_words.map((word) => (
+                          <span
+                            key={word}
+                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#147FA8]/22 bg-[#F4FAFC] py-1 pr-1.5 pl-3 text-[12.5px] text-[#0F2638]"
+                          >
+                            <span className="truncate">{word}</span>
+                            <button
+                              type="button"
+                              disabled={savingSettings}
+                              onClick={() => handleRemoveWord(word)}
+                              aria-label={`删除屏蔽词 ${word}`}
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#6A8E9E] transition-colors hover:bg-[#FDF1F3] hover:text-[#9E4553] disabled:opacity-50"
+                            >
+                              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                </article>
-              );
-            })}
+                </section>
+              </>
+            )}
           </div>
-        )}
+        ) : (
+          <>
+            {listError && (
+              <div
+                role="alert"
+                className="mb-3 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] text-[#9E4553]"
+              >
+                {listError}
+              </div>
+            )}
 
-        {hasMore && !loadingList && (
-          <div className="mt-6 flex justify-center">
-            <button
-              type="button"
-              disabled={loadingMore}
-              onClick={() => {
-                void loadWishes(activeStatus, page + 1, true);
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#147FA8]/25 bg-white px-7 text-[12.5px] font-medium text-[#0F2638] disabled:opacity-55"
-            >
-              {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />}
-              <span>加载更多</span>
-            </button>
-          </div>
+            {loadingList ? (
+              <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-[#6A8E9E]">
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                <span>正在加载留言</span>
+              </div>
+            ) : wishes.length === 0 ? (
+              <div className="rounded-[8px] border border-dashed border-[#147FA8]/24 bg-white/80 px-5 py-12 text-center">
+                <p className="font-editorial-serif text-[15px] text-[#48697B]">
+                  当前分类暂无留言
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {wishes.map((item) => {
+                  const isBusy = busyId === item.id;
+                  const confirmingDelete = confirmDeleteId === item.id;
+                  return (
+                    <article
+                      key={item.id}
+                      className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]"
+                    >
+                      {/* Top metadata row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#147FA8]/10 pb-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-editorial-num text-[12px] font-medium text-[#147FA8]">
+                            NO.{formatWishNumber(item.wish_number)}
+                          </span>
+                          <span className="font-editorial-meta rounded-full border border-[#147FA8]/18 bg-[#F4FAFC] px-2 py-0.5 text-[10px] text-[#48697B]">
+                            {SKIN_LABELS[item.skin]}
+                          </span>
+                          {item.is_capsule && (
+                            <span className="rounded-full border border-[#C8B9DF] bg-[#F4F0FA] px-2 py-0.5 text-[10px] text-[#5D4C7C]">
+                              时间胶囊
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-editorial-num text-[11px] text-[#7B9AA8]">
+                          {formatShortDate(item.created_at)}
+                        </span>
+                      </div>
+
+                      {/* Body */}
+                      <p className="mt-3 text-[13px] font-medium text-[#0F2638]">
+                        {item.nickname}
+                      </p>
+                      <p className="mt-1.5 whitespace-pre-line break-words text-[13.5px] leading-[1.8] text-[#28485C]">
+                        {item.message}
+                      </p>
+
+                      {/* Actions */}
+                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#147FA8]/10 pt-3">
+                        {activeTab !== 'approved' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              void handleApprove(item);
+                            }}
+                            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#147FA8] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            )}
+                            <span>通过</span>
+                          </button>
+                        )}
+
+                        {confirmingDelete ? (
+                          <div className="flex flex-1 items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                void handleDelete(item);
+                              }}
+                              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#B44658] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                            >
+                              {isBusy ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              )}
+                              <span>确认删除</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#147FA8]/20 bg-white px-4 text-[12px] text-[#48697B]"
+                            >
+                              取消
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E8B2BA] bg-[#FDF1F3] px-4 text-[12.5px] font-medium text-[#9E4553] transition-colors hover:bg-[#FCE4E8] disabled:opacity-55 ${
+                              activeTab === 'approved' ? 'flex-1' : ''
+                            }`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <span>彻底删除</span>
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {hasMore && !loadingList && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => {
+                    void loadWishes(activeTab, page + 1, true);
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#147FA8]/25 bg-white px-7 text-[12.5px] font-medium text-[#0F2638] disabled:opacity-55"
+                >
+                  {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />}
+                  <span>加载更多</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         <div className="mt-8 text-center">

@@ -84,11 +84,13 @@ function serializeDemoWish(wish: StoredMockWish, unlocked: boolean): WishItem {
   };
 }
 
-class ApiHttpError extends Error {
+export class ApiHttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -113,10 +115,12 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
       throw new TypeError('BACKEND_UNAVAILABLE');
     }
     let errMsg = `HTTP ${res.status}`;
+    let errCode: string | undefined;
     let hasApiFlag = false;
     try {
-      const body = (await res.json()) as { ok?: unknown; error?: string };
+      const body = (await res.json()) as { ok?: unknown; code?: unknown; error?: string };
       hasApiFlag = typeof body.ok === 'boolean';
+      if (typeof body.code === 'string' && body.code) errCode = body.code;
       if (body.error) errMsg = body.error;
     } catch {
       if (res.status === 404) {
@@ -126,7 +130,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     if (res.status === 404 && !hasApiFlag) {
       throw new TypeError('BACKEND_UNAVAILABLE');
     }
-    throw new ApiHttpError(res.status, errMsg);
+    throw new ApiHttpError(res.status, errMsg, errCode);
   }
 
   if (!isJson) {
@@ -451,5 +455,19 @@ export async function deleteAdminWish(
 ): Promise<{ ok: boolean; id: number; deleted: boolean }> {
   return fetchAdminJson(`/api/admin/wishes/${id}`, {
     method: 'DELETE',
+  });
+}
+
+export async function fetchAdminSettings(): Promise<import('../types').AdminSettingsResponse> {
+  return fetchAdminJson('/api/admin/settings');
+}
+
+export async function updateAdminSettings(
+  payload: Partial<import('../types').ModerationSettings>,
+): Promise<import('../types').AdminSettingsResponse> {
+  return fetchAdminJson('/api/admin/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   });
 }
