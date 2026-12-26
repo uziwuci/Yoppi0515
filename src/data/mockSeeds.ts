@@ -3,6 +3,7 @@ import type { WishSkin } from '../types';
 export interface StoredMockWish {
   id: number;
   nickname: string;
+  is_anonymous?: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;

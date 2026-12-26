@@ -1,6 +1,7 @@
 import {
   type Env,
   type WishRow,
+  ANONYMOUS_NICKNAME_SENTINEL,
   BIRTHDAY_UTC_MS,
   PUBLIC_APPROVED_SQL,
   checkOrigin,
@@ -17,6 +18,7 @@ import {
 
 interface CreateWishBody {
   nickname?: unknown;
+  is_anonymous?: unknown;
   message?: unknown;
   skin?: unknown;
   is_capsule?: unknown;
@@ -121,28 +123,43 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400);
   }
 
-  if (typeof body.nickname !== 'string' || typeof body.message !== 'string') {
-    return jsonResponse({ ok: false, error: 'Nickname and message are required.' }, 400);
+  if (typeof body.message !== 'string') {
+    return jsonResponse({ ok: false, error: 'Message is required.' }, 400);
+  }
+  if (body.nickname !== undefined && body.nickname !== null && typeof body.nickname !== 'string') {
+    return jsonResponse({ ok: false, error: 'Nickname must be a string.' }, 400);
   }
 
-  const nickname = sanitizeText(body.nickname, 1).replace(/\n/g, ' ');
+  const rawNickname =
+    typeof body.nickname === 'string'
+      ? sanitizeText(body.nickname, 1).replace(/\n/g, ' ')
+      : '';
+  const isAnonymous =
+    body.is_anonymous === true ||
+    rawNickname.length === 0 ||
+    rawNickname === ANONYMOUS_NICKNAME_SENTINEL;
   const message = sanitizeText(body.message, 8);
   const skin = isValidSkin(body.skin) ? body.skin : 'fluctus';
   const alreadyPastBirthday = Date.now() >= BIRTHDAY_UTC_MS;
   const isCapsule = !alreadyPastBirthday && Boolean(body.is_capsule);
 
-  const nickLen = unicodeLength(nickname);
-  const msgLen = unicodeLength(message);
-
-  if (nickLen < 1 || nickLen > 20) {
-    return jsonResponse({ ok: false, error: 'Nickname must be 1 to 20 characters.' }, 400);
+  if (!isAnonymous) {
+    const nickLen = unicodeLength(rawNickname);
+    if (nickLen > 20) {
+      return jsonResponse({ ok: false, error: 'Nickname must be 1 to 20 characters.' }, 400);
+    }
   }
+  const msgLen = unicodeLength(message);
   if (msgLen < 1 || msgLen > 200) {
     return jsonResponse({ ok: false, error: 'Message must be 1 to 200 characters.' }, 400);
   }
 
+  // Skip blocked-word check on the internal anonymous sentinel, while still running full message moderation.
+  const moderationNickname = isAnonymous ? '' : rawNickname;
+  const storedNickname = isAnonymous ? ANONYMOUS_NICKNAME_SENTINEL : rawNickname;
+
   const settings = await loadModerationSettings(env.DB, env);
-  const outcome = resolveWishModerationOutcome(nickname, message, settings);
+  const outcome = resolveWishModerationOutcome(moderationNickname, message, settings);
 
   if (outcome.action === 'reject') {
     // Explicit rejection: do not insert and never expose which word matched.
@@ -175,7 +192,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     const syntheticRow: WishRow = {
       id: nextId,
-      nickname,
+      nickname: storedNickname,
       message,
       skin,
       is_capsule: isCapsule ? 1 : 0,
@@ -200,7 +217,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        VALUES (?, ?, ?, ?, 0, ?)
        RETURNING id, nickname, message, skin, is_capsule, likes, status, created_at`,
     )
-      .bind(nickname, message, skin, isCapsule ? 1 : 0, outcome.status)
+      .bind(storedNickname, message, skin, isCapsule ? 1 : 0, outcome.status)
       .first<WishRow>();
 
     if (!inserted) {

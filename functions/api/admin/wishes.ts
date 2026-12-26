@@ -4,6 +4,7 @@ import {
   type WishStatus,
   PUBLIC_APPROVED_SQL,
   isAdminAuthenticated,
+  isAnonymousNickname,
   isValidSkin,
   isValidStatus,
   jsonResponse,
@@ -82,17 +83,21 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const total = counts[filterStatus];
     // Admin review intentionally returns full raw message (even for time capsules)
     // so reviewers can inspect content before approving.
-    const wishes = (rowsResult.results ?? []).map((row) => ({
-      id: row.id,
-      wish_number: row.id,
-      nickname: row.nickname,
-      message: row.message,
-      skin: isValidSkin(row.skin) ? row.skin : 'fluctus',
-      is_capsule: row.is_capsule === 1,
-      likes: row.likes,
-      status: normalizeEffectiveStatus(row.status),
-      created_at: row.created_at,
-    }));
+    const wishes = (rowsResult.results ?? []).map((row) => {
+      const isAnonymous = isAnonymousNickname(row.nickname);
+      return {
+        id: row.id,
+        wish_number: row.id,
+        nickname: isAnonymous ? '' : row.nickname,
+        is_anonymous: isAnonymous,
+        message: row.message,
+        skin: isValidSkin(row.skin) ? row.skin : 'fluctus',
+        is_capsule: row.is_capsule === 1,
+        likes: row.likes,
+        status: normalizeEffectiveStatus(row.status),
+        created_at: row.created_at,
+      };
+    });
 
     return jsonResponse({
       ok: true,

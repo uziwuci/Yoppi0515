@@ -282,6 +282,7 @@ export default function App() {
 
   const handleCreateWish = async (payload: {
     nickname: string;
+    is_anonymous?: boolean;
     message: string;
     skin: WishSkin;
     is_capsule: boolean;

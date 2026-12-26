@@ -12,6 +12,7 @@ interface WriteWishModalProps {
   onClose: () => void;
   onSubmit: (payload: {
     nickname: string;
+    is_anonymous: boolean;
     message: string;
     skin: WishSkin;
     is_capsule: boolean;
@@ -135,6 +136,7 @@ export function WriteWishModal({
   onSubmit,
 }: WriteWishModalProps) {
   const [nickname, setNickname] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [message, setMessage] = useState('');
   const [skin, setSkin] = useState<WishSkin>(defaultSkin);
   const [isCapsule, setIsCapsule] = useState(false);
@@ -167,6 +169,15 @@ export function WriteWishModal({
   const nickCount = Array.from(nickname.trim()).length;
   const msgCount = Array.from(message.trim()).length;
 
+  const handleToggleAnonymous = () => {
+    setErrorMsg(null);
+    setIsAnonymous((prev) => {
+      const next = !prev;
+      if (next) setNickname('');
+      return next;
+    });
+  };
+
   const handleInsertStamp = (stamp: string) => {
     setErrorMsg(null);
     setMessage((prev) => {
@@ -180,7 +191,8 @@ export function WriteWishModal({
     e.preventDefault();
     const cleanNick = nickname.trim();
     const cleanMsg = message.trim();
-    if (Array.from(cleanNick).length < 1 || Array.from(cleanNick).length > 20) {
+    const effectiveAnonymous = isAnonymous || cleanNick.length === 0;
+    if (!effectiveAnonymous && Array.from(cleanNick).length > 20) {
       setErrorMsg(t.validationNickname);
       return;
     }
@@ -191,7 +203,8 @@ export function WriteWishModal({
     setErrorMsg(null);
 
     const result = await onSubmit({
-      nickname: cleanNick,
+      nickname: effectiveAnonymous ? '' : cleanNick,
+      is_anonymous: effectiveAnonymous,
       message: cleanMsg,
       skin,
       is_capsule: pastBirthday ? false : isCapsule,
@@ -199,6 +212,7 @@ export function WriteWishModal({
 
     if (result.ok) {
       setNickname('');
+      setIsAnonymous(false);
       setMessage('');
       setIsCapsule(false);
       setErrorMsg(null);
@@ -246,27 +260,52 @@ export function WriteWishModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          {/* Nickname */}
+          {/* Nickname (Optional + One-tap Anonymous Toggle) */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-[12px]">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
               <label htmlFor="wish-nickname" className="font-medium tracking-[0.06em] text-[var(--ink-primary)]">
                 {t.nicknameLabel}
               </label>
-              <span className="font-editorial-num text-[11px] text-[var(--ink-muted)]">
-                {nickCount}/20
-              </span>
+              <div className="flex items-center gap-2.5">
+                {!isAnonymous && (
+                  <span className="font-editorial-num text-[11px] text-[var(--ink-muted)]">
+                    {nickCount}/20
+                  </span>
+                )}
+                <button
+                  id="wish-anonymous-toggle"
+                  type="button"
+                  role="switch"
+                  aria-checked={isAnonymous}
+                  onClick={handleToggleAnonymous}
+                  className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.03em] transition-colors ${
+                    isAnonymous
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-sky-soft)] text-[var(--accent-primary)]'
+                      : 'border-[var(--border-hairline)] bg-transparent text-[var(--ink-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${
+                      isAnonymous ? 'bg-[var(--accent-primary)]' : 'bg-[var(--ink-muted)]/45'
+                    }`}
+                  />
+                  <span>{t.anonymousToggleLabel}</span>
+                </button>
+              </div>
             </div>
             <input
               id="wish-nickname"
               type="text"
+              disabled={isAnonymous}
               value={nickname}
               onChange={(e) => {
                 setNickname(e.target.value);
                 setErrorMsg(null);
               }}
               maxLength={30}
-              placeholder={t.nicknamePlaceholder}
-              className="min-h-[44px] w-full rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-page)]/50 px-3.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              placeholder={isAnonymous ? t.anonymousPlaceholder : t.nicknamePlaceholder}
+              className="min-h-[44px] w-full rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-page)]/50 px-3.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
             />
           </div>
 

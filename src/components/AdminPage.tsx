@@ -32,6 +32,7 @@ import {
   fetchAdminWishes,
   updateAdminSettings,
 } from '../utils/api';
+import { isWishAnonymous, resolveWishAuthor } from '../data/i18n';
 import { formatShortDate, formatWishNumber } from '../utils/time';
 
 type AdminTab = WishStatus | 'analytics' | 'settings';
@@ -1298,8 +1299,12 @@ export default function AdminPage() {
                       </div>
 
                       {/* Body */}
-                      <p className="mt-3 text-[13px] font-medium text-[#0F2638]">
-                        {item.nickname}
+                      <p
+                        className={`mt-3 text-[13px] font-medium ${
+                          isWishAnonymous(item) ? 'text-[#48697B]' : 'text-[#0F2638]'
+                        }`}
+                      >
+                        {resolveWishAuthor(item, 'zh')}
                       </p>
                       <p className="mt-1.5 whitespace-pre-line break-words text-[13.5px] leading-[1.8] text-[#28485C]">
                         {item.message}

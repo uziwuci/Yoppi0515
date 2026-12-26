@@ -51,10 +51,19 @@ export interface WishRow {
   created_at: string;
 }
 
+export const ANONYMOUS_NICKNAME_SENTINEL = '__ANONYMOUS__';
+
+export function isAnonymousNickname(value: unknown): boolean {
+  if (typeof value !== 'string') return true;
+  const trimmed = value.trim();
+  return trimmed.length === 0 || trimmed === ANONYMOUS_NICKNAME_SENTINEL;
+}
+
 export interface SerializedWish {
   id: number;
   wish_number: number;
   nickname: string;
+  is_anonymous: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;
@@ -524,10 +533,12 @@ export async function checkRateLimit(
 export function serializeWishRow(row: WishRow, unlocked: boolean): SerializedWish {
   const isCapsule = row.is_capsule === 1;
   const sealed = isCapsule && !unlocked;
+  const isAnonymous = isAnonymousNickname(row.nickname);
   return {
     id: row.id,
     wish_number: row.id,
-    nickname: row.nickname,
+    nickname: isAnonymous ? '' : row.nickname,
+    is_anonymous: isAnonymous,
     message: sealed ? '' : row.message,
     skin: isValidSkin(row.skin) ? row.skin : 'fluctus',
     is_capsule: isCapsule,

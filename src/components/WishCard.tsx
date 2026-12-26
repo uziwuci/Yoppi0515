@@ -1,6 +1,6 @@
 import { Heart, LockOpen, Image as ImageIcon } from 'lucide-react';
 import type { Lang, WishItem, WishSkin } from '../types';
-import { COPY } from '../data/i18n';
+import { COPY, isWishAnonymous, resolveWishAuthor } from '../data/i18n';
 import { formatShortDate, formatWishNumber } from '../utils/time';
 
 interface WishCardProps {
@@ -594,8 +594,12 @@ export function WishCard({
         }`}
       >
         <div className="min-w-0">
-          <p className="truncate font-editorial-serif text-[13px] font-medium tracking-[0.04em]">
-            {wish.nickname}
+          <p
+            className={`truncate font-editorial-serif text-[13px] font-medium tracking-[0.04em] ${
+              isWishAnonymous(wish) ? 'opacity-80' : ''
+            }`}
+          >
+            {resolveWishAuthor(wish, lang)}
           </p>
           <p className={`font-editorial-num mt-0.5 text-[10px] tracking-[0.1em] ${metaTextClass}`}>
             {formatShortDate(wish.created_at)}

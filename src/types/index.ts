@@ -10,6 +10,7 @@ export interface WishItem {
   id: number;
   wish_number: number;
   nickname: string;
+  is_anonymous?: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;
@@ -44,6 +45,7 @@ export interface WishesResponse {
 
 export interface CreateWishPayload {
   nickname: string;
+  is_anonymous?: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;
@@ -65,6 +67,7 @@ export interface AdminWishItem {
   id: number;
   wish_number: number;
   nickname: string;
+  is_anonymous?: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;
@@ -149,6 +152,7 @@ export interface CountdownParts {
 export interface CardPreviewTarget {
   wish_number: number;
   nickname: string;
+  is_anonymous?: boolean;
   message: string;
   skin: WishSkin;
   is_capsule: boolean;

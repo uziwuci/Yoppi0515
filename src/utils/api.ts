@@ -71,10 +71,14 @@ function saveDemoState(state: LocalDemoState): void {
 
 function serializeDemoWish(wish: StoredMockWish, unlocked: boolean): WishItem {
   const sealed = wish.is_capsule && !unlocked;
+  const trimmedNick = wish.nickname.trim();
+  const isAnonymous =
+    Boolean(wish.is_anonymous) || trimmedNick.length === 0 || trimmedNick === '__ANONYMOUS__';
   return {
     id: wish.id,
     wish_number: wish.id,
-    nickname: wish.nickname,
+    nickname: isAnonymous ? '' : wish.nickname,
+    is_anonymous: isAnonymous,
     message: sealed ? '' : wish.message,
     skin: wish.skin,
     is_capsule: wish.is_capsule,
@@ -233,9 +237,12 @@ function demoFetchWishes(params: {
 function demoCreateWish(payload: CreateWishPayload, preview: boolean): CreateWishResponse {
   const state = loadDemoState();
   const unlocked = preview || Date.now() >= BIRTHDAY_UTC_MS;
+  const cleanNick = payload.nickname.trim();
+  const isAnonymous = Boolean(payload.is_anonymous) || cleanNick.length === 0;
   const newWish: StoredMockWish = {
     id: state.nextId,
-    nickname: payload.nickname.trim(),
+    nickname: isAnonymous ? '' : cleanNick,
+    is_anonymous: isAnonymous,
     message: payload.message.trim(),
     skin: payload.skin,
     is_capsule: Date.now() >= BIRTHDAY_UTC_MS ? false : payload.is_capsule,

@@ -146,6 +146,9 @@ export interface Dictionary {
   writeModalSub: string;
   nicknameLabel: string;
   nicknamePlaceholder: string;
+  anonymousToggleLabel: string;
+  anonymousPlaceholder: string;
+  anonymousName: string;
   stampsLabel: string;
   messageLabel: string;
   messagePlaceholder: string;
@@ -258,8 +261,11 @@ export const COPY: Record<Lang, Dictionary> = {
     likeAria: 'このメッセージに共鳴する',
     writeModalTitle: '祝福のメッセージを寄せる',
     writeModalSub: '送信後に、あなた専用のシリアルナンバー入り記念カードを作成できます。',
-    nicknameLabel: 'ニックネーム（20文字以内）',
-    nicknamePlaceholder: 'お名前・ハンドルネーム',
+    nicknameLabel: 'お名前（任意）',
+    nicknamePlaceholder: '空欄のままでも匿名で送れます',
+    anonymousToggleLabel: '匿名で送る',
+    anonymousPlaceholder: '匿名で送信されます',
+    anonymousName: '匿名',
     stampsLabel: 'ワンタップ日本語スタンプ',
     messageLabel: 'メッセージ（200文字以内）',
     messagePlaceholder: '青山吉能さんへ伝えたい言葉をどうぞ',
@@ -270,7 +276,7 @@ export const COPY: Record<Lang, Dictionary> = {
     submitBtn: 'メッセージを届ける',
     submittingBtn: '送信中',
     cancelBtn: 'キャンセル',
-    validationNickname: 'ニックネームは1〜20文字で入力してください。',
+    validationNickname: 'お名前は20文字以内で入力してください。',
     validationMessage: 'メッセージは1〜200文字で入力してください。',
     submitSuccessToast: '祝福のメッセージを届けました',
     submitCapsuleSuccessToast: '05.15 タイムカプセルに封印しました',
@@ -371,8 +377,11 @@ export const COPY: Record<Lang, Dictionary> = {
     likeAria: '共鸣这条祝福',
     writeModalTitle: '写下生日祝福',
     writeModalSub: '提交后即可一键生成带专属编号的高清竖版纪念卡。',
-    nicknameLabel: '昵称（20字以内）',
-    nicknamePlaceholder: '填写你的称呼',
+    nicknameLabel: '昵称（选填）',
+    nicknamePlaceholder: '留空将以匿名发布',
+    anonymousToggleLabel: '匿名发送',
+    anonymousPlaceholder: '将以匿名发送',
+    anonymousName: '匿名',
     stampsLabel: '社恐友好 · 一键日语快捷印章',
     messageLabel: '祝福内容（200字以内）',
     messagePlaceholder: '写下你想对青山吉能说的话',
@@ -383,7 +392,7 @@ export const COPY: Record<Lang, Dictionary> = {
     submitBtn: '投递祝福',
     submittingBtn: '投递中',
     cancelBtn: '取消',
-    validationNickname: '请输入 1 到 20 字以内的昵称。',
+    validationNickname: '昵称请控制在 20 字以内。',
     validationMessage: '请输入 1 到 200 字以内的祝福内容。',
     submitSuccessToast: '祝福已成功寄出',
     submitCapsuleSuccessToast: '已封存进 05.15 时间胶囊',
@@ -414,3 +423,21 @@ export const COPY: Record<Lang, Dictionary> = {
     closeAria: '关闭',
   },
 };
+
+export const ANONYMOUS_NICKNAME_SENTINEL = '__ANONYMOUS__';
+
+export function isWishAnonymous(wish: {
+  nickname?: string;
+  is_anonymous?: boolean;
+}): boolean {
+  if (wish.is_anonymous) return true;
+  const trimmed = (wish.nickname ?? '').trim();
+  return trimmed.length === 0 || trimmed === ANONYMOUS_NICKNAME_SENTINEL;
+}
+
+export function resolveWishAuthor(
+  wish: { nickname?: string; is_anonymous?: boolean },
+  lang: Lang,
+): string {
+  return isWishAnonymous(wish) ? COPY[lang].anonymousName : wish.nickname!.trim();
+}

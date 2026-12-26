@@ -1,4 +1,5 @@
 import type { CardPreviewTarget, Lang } from '../types';
+import { resolveWishAuthor } from '../data/i18n';
 import { formatShortDate, formatWishNumber } from './time';
 
 const DISPLAY_FONT =
@@ -949,7 +950,7 @@ export function renderCommemorativeCard(
 
   ctx.fillStyle = palette.ink;
   ctx.font = `500 34px ${getSerifFont(lang)}`;
-  ctx.fillText(target.nickname, innerX, sigY + 46);
+  ctx.fillText(resolveWishAuthor(target, lang), innerX, sigY + 46);
 
   if (target.skin === 'valigia') {
     ctx.textAlign = 'left';
