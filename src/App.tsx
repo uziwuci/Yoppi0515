@@ -15,6 +15,7 @@ import {
   detectInitialLang,
   isMilestoneCount,
   isPreviewParamActive,
+  saveManualLang,
 } from './utils/time';
 import {
   ApiHttpError,
@@ -139,15 +140,10 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync language & document title
+  // Sync language & document title (never persist auto-detected language on load)
   useEffect(() => {
     document.documentElement.setAttribute('lang', lang === 'ja' ? 'ja' : 'zh-CN');
     document.title = t.metaTitle;
-    try {
-      window.localStorage.setItem('yoppi0515_lang', lang);
-    } catch {
-      // Ignore storage errors in sandboxed contexts
-    }
   }, [lang, t.metaTitle]);
 
   // Cleanup toast timer
@@ -238,7 +234,9 @@ export default function App() {
   };
 
   const handleToggleLang = () => {
-    setLang((prev) => (prev === 'ja' ? 'zh' : 'ja'));
+    const next: Lang = lang === 'ja' ? 'zh' : 'ja';
+    saveManualLang(next);
+    setLang(next);
   };
 
   const handleEnterPreview = () => {

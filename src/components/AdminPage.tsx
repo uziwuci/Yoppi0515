@@ -33,7 +33,7 @@ import {
   updateAdminSettings,
 } from '../utils/api';
 import { isWishAnonymous, resolveWishAuthor } from '../data/i18n';
-import { formatShortDate, formatWishNumber } from '../utils/time';
+import { formatJstDateTime, formatWishNumber } from '../utils/time';
 
 type AdminTab = WishStatus | 'analytics' | 'settings';
 
@@ -1294,7 +1294,7 @@ export default function AdminPage() {
                           )}
                         </div>
                         <span className="font-editorial-num text-[11px] text-[#7B9AA8]">
-                          {formatShortDate(item.created_at)}
+                          {formatJstDateTime(item.created_at)}
                         </span>
                       </div>
 
