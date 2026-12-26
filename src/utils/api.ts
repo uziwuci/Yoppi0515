@@ -9,7 +9,7 @@ import type {
   WishesResponse,
 } from '../types';
 import { createInitialMockState, type LocalDemoState, type StoredMockWish } from '../data/mockSeeds';
-import { BIRTHDAY_UTC_MS } from './time';
+import { BIRTHDAY_UTC_MS, getJstDateString } from './time';
 
 const DEMO_STORAGE_KEY = 'yoppi0515_local_demo_v2';
 const LEGACY_DEMO_KEY = 'yoppi0515_local_demo_v1';
@@ -471,3 +471,51 @@ export async function updateAdminSettings(
     body: JSON.stringify(payload),
   });
 }
+
+const LAST_VISIT_DATE_KEY = 'yoppi0515_last_visit_jst_date';
+let visitReportedThisLoad = false;
+
+/**
+ * Fires once per public homepage load without affecting localPreviewMode or UI flow.
+ * Skips /admin routes and gracefully ignores network/missing-table errors.
+ */
+export function reportPageVisit(): void {
+  if (typeof window === 'undefined' || visitReportedThisLoad) return;
+  const pathname = window.location.pathname;
+  if (pathname === '/admin' || pathname === '/admin/') return;
+  visitReportedThisLoad = true;
+
+  let isNewUv = true;
+  const todayJst = getJstDateString();
+  try {
+    const lastDate = window.localStorage.getItem(LAST_VISIT_DATE_KEY);
+    if (lastDate === todayJst) {
+      isNewUv = false;
+    } else {
+      window.localStorage.setItem(LAST_VISIT_DATE_KEY, todayJst);
+    }
+  } catch {
+    // Default to isNewUv = true when localStorage is unavailable
+  }
+
+  try {
+    void fetch('/api/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+        is_new_uv: isNewUv,
+      }),
+      keepalive: true,
+    }).catch(() => {
+      // Silently ignore visit reporting errors
+    });
+  } catch {
+    // Silently ignore synchronous fetch errors
+  }
+}
+
+export async function fetchAdminAnalytics(): Promise<import('../types').AdminAnalyticsResponse> {
+  return fetchAdminJson('/api/admin/analytics');
+}
+

@@ -83,3 +83,14 @@ export function applyDocumentLang(lang: Lang): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'ja';
 }
+
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+export function getJstDateString(nowMs = Date.now()): string {
+  const jst = new Date(nowMs + JST_OFFSET_MS);
+  const year = jst.getUTCFullYear();
+  const month = String(jst.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(jst.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+

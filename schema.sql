@@ -42,3 +42,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+-- 5. 轻量按日访问统计表（按日本时间 JST 聚合，不存原始 IP）
+CREATE TABLE IF NOT EXISTS visit_daily_stats (
+  date TEXT NOT NULL,
+  country TEXT NOT NULL,
+  source TEXT NOT NULL,
+  pv INTEGER NOT NULL DEFAULT 0,
+  uv INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (date, country, source)
+);
+

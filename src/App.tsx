@@ -24,6 +24,7 @@ import {
   likeWish,
   markWishLiked,
   postCandle,
+  reportPageVisit,
   subscribeLocalPreviewMode,
 } from './utils/api';
 import { PreviewBanner } from './components/PreviewBanner';
@@ -107,6 +108,11 @@ export default function App() {
 
   // Subscribe to Local Preview fallback indicator
   useEffect(() => subscribeLocalPreviewMode(setIsLocalPreview), []);
+
+  // Silent once-per-load visit reporting (public homepage only)
+  useEffect(() => {
+    reportPageVisit();
+  }, []);
 
   // Sync theme attribute to <html>
   useEffect(() => {

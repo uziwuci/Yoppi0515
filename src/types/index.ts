@@ -92,6 +92,41 @@ export interface AdminSettingsResponse {
   settings: ModerationSettings;
 }
 
+export interface AnalyticsCountryRow {
+  country: string;
+  pv: number;
+  uv: number;
+}
+
+export interface AnalyticsSourceRow {
+  source: string;
+  pv: number;
+  uv: number;
+}
+
+export interface AnalyticsDailyRow {
+  date: string;
+  pv: number;
+  uv: number;
+}
+
+export interface AdminAnalyticsResponse {
+  ok: boolean;
+  table_ready: boolean;
+  today: {
+    date: string;
+    pv: number;
+    uv: number;
+  };
+  total: {
+    pv: number;
+    uv: number;
+  };
+  countries: AnalyticsCountryRow[];
+  sources: AnalyticsSourceRow[];
+  daily: AnalyticsDailyRow[];
+}
+
 export interface AdminWishesResponse {
   ok: boolean;
   wishes: AdminWishItem[];

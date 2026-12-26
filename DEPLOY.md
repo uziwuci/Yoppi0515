@@ -104,6 +104,15 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS visit_daily_stats (
+  date TEXT NOT NULL,
+  country TEXT NOT NULL,
+  source TEXT NOT NULL,
+  pv INTEGER NOT NULL DEFAULT 0,
+  uv INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (date, country, source)
+);
 ```
 
 ### 2. Cloudflare Pages 环境变量（Settings → Environment variables）
@@ -116,4 +125,6 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 配置完成后访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可：
 - 按「待审核 / 已公开 / 已拦截」筛选并一键通过或彻底删除。
+- 在「访问数据」标签页查看轻量按日统计（今日与累计 PV/UV、国家/地区分布、流量来源及最近 14 天趋势；按 JST 聚合、过滤常见爬虫、不存原始 IP）。
 - 在「规则设置」标签页实时管理审核模式、违禁词处理方式（前台报错拒收 / 静默进已拦截 / 静默丢弃不入库）及屏蔽词增删（支持中/英文逗号批量导入）。保存后持久化写入 D1 `app_settings` 并立即生效，**优先级高于环境变量** `REQUIRE_MODERATION` / `BLOCKED_WORDS`（无需修改环境变量或重新部署）。
+

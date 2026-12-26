@@ -536,3 +536,117 @@ export function serializeWishRow(row: WishRow, unlocked: boolean): SerializedWis
     created_at: row.created_at,
   };
 }
+
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Formats a UTC millisecond timestamp as a Japan Standard Time (UTC+9) date string `YYYY-MM-DD`.
+ */
+export function getJstDateString(nowMs = Date.now()): string {
+  const jst = new Date(nowMs + JST_OFFSET_MS);
+  const year = jst.getUTCFullYear();
+  const month = String(jst.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(jst.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returns `days` consecutive JST date strings ending with today (oldest -> newest).
+ */
+export function getRecentJstDates(days: number, nowMs = Date.now()): string[] {
+  const safeDays = Math.max(1, Math.floor(days));
+  const out: string[] = [];
+  for (let i = safeDays - 1; i >= 0; i -= 1) {
+    out.push(getJstDateString(nowMs - i * DAY_MS));
+  }
+  return out;
+}
+
+const BOT_UA_PATTERN =
+  /twitterbot|facebookexternalhit|facebot|slackbot|discordbot|telegrambot|whatsapp|line-poker|linedeveloper|linkedinbot|pinterest|embedly|quora link preview|vkshare|applebot|googlebot|bingbot|bingpreview|baiduspider|yandex|duckduckbot|sogou|bytespider|petalbot|gptbot|claudebot|anthropic-ai|ccbot|semrush|ahrefs|mj12bot|dotbot|bot\b|\bbot|spider|crawler|slurp|headlesschrome|phantomjs|lighthouse|pagespeed|curl\/|wget\/|python-requests|go-http-client|axios\/|node-fetch|uptime|pingdom|statuscake|monitor/i;
+
+/**
+ * Filters automated crawlers, link-preview fetchers (e.g. Twitterbot), and CLI clients.
+ * Intentionally avoids matching plain "twitter" so real visitors using X's in-app browser
+ * (`Twitter for iPhone` / `TwitterAndroid`) are still counted accurately.
+ */
+export function isBotUserAgent(userAgent: string | null | undefined): boolean {
+  if (!userAgent) return true;
+  const trimmed = userAgent.trim();
+  if (trimmed.length < 5) return true;
+  return BOT_UA_PATTERN.test(trimmed);
+}
+
+/**
+ * Reads two-letter ISO country code from Cloudflare request metadata or header.
+ * Returns `'UNKNOWN'` when missing, `'XX'`, or malformed.
+ */
+export function extractVisitCountry(request: Request): string {
+  const cfCountry = (request as Request & { cf?: { country?: unknown } }).cf?.country;
+  const raw =
+    typeof cfCountry === 'string' && cfCountry.trim()
+      ? cfCountry
+      : request.headers.get('cf-ipcountry') ?? '';
+  const code = raw.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code) || code === 'XX') {
+    return 'UNKNOWN';
+  }
+  return code;
+}
+
+const INTERNAL_HOSTNAMES = new Set([
+  'yoppi0515.eu.cc',
+  'yoppi0515.pages.dev',
+  'localhost',
+  '127.0.0.1',
+]);
+
+/**
+ * Normalizes a document referrer string into `'x'`, `'direct'`, or a sanitized hostname.
+ */
+export function normalizeVisitSource(rawReferrer: unknown, requestHostname: string): string {
+  if (typeof rawReferrer !== 'string') return 'direct';
+  const trimmed = rawReferrer.trim();
+  if (!trimmed) return 'direct';
+
+  if (trimmed.toLowerCase().startsWith('android-app://com.twitter.android')) {
+    return 'x';
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return 'direct';
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return 'direct';
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  if (!host) return 'direct';
+
+  if (
+    host === 't.co' ||
+    host === 'x.com' ||
+    host.endsWith('.x.com') ||
+    host === 'twitter.com' ||
+    host.endsWith('.twitter.com')
+  ) {
+    return 'x';
+  }
+
+  const normalizedReqHost = requestHostname.toLowerCase().replace(/^www\./, '');
+  if (host === normalizedReqHost || INTERNAL_HOSTNAMES.has(host)) {
+    return 'direct';
+  }
+
+  if (!/^[a-z0-9.-]+$/.test(host)) {
+    return 'direct';
+  }
+
+  return host.slice(0, 80);
+}
+

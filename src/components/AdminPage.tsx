@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  BarChart3,
   Check,
   Loader2,
   Lock,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AdminAnalyticsResponse,
   AdminCounts,
   AdminWishItem,
   BlockedAction,
@@ -25,13 +27,14 @@ import {
   adminLogout,
   approveAdminWish,
   deleteAdminWish,
+  fetchAdminAnalytics,
   fetchAdminSettings,
   fetchAdminWishes,
   updateAdminSettings,
 } from '../utils/api';
 import { formatShortDate, formatWishNumber } from '../utils/time';
 
-type AdminTab = WishStatus | 'settings';
+type AdminTab = WishStatus | 'analytics' | 'settings';
 
 const STATUS_TABS: Array<{ key: WishStatus; label: string }> = [
   { key: 'pending', label: '待审核' },
@@ -61,6 +64,29 @@ const BLOCKED_ACTION_OPTIONS: Array<{
   },
 ];
 
+const COUNTRY_LABELS: Record<string, string> = {
+  JP: '日本',
+  CN: '中国大陆',
+  TW: '中国台湾',
+  HK: '中国香港',
+  MO: '中国澳门',
+  US: '美国',
+  GB: '英国',
+  KR: '韩国',
+  SG: '新加坡',
+  MY: '马来西亚',
+  AU: '澳大利亚',
+  CA: '加拿大',
+  DE: '德国',
+  FR: '法国',
+  TH: '泰国',
+  VN: '越南',
+  PH: '菲律宾',
+  ID: '印度尼西亚',
+  NZ: '新西兰',
+  UNKNOWN: '未知地区',
+};
+
 const SKIN_LABELS: Record<AdminWishItem['skin'], string> = {
   fluctus: 'Fluctus',
   valigia: 'la valigia',
@@ -70,6 +96,26 @@ const SKIN_LABELS: Record<AdminWishItem['skin'], string> = {
 
 const MAX_BLOCKED_WORDS = 500;
 const MAX_BLOCKED_WORD_LENGTH = 60;
+
+function formatCountryLabel(code: string): string {
+  return COUNTRY_LABELS[code] ?? code;
+}
+
+function formatSourceLabel(source: string): string {
+  if (source === 'x') return 'X (Twitter)';
+  if (source === 'direct') return '直接访问';
+  return source;
+}
+
+function formatSharePct(part: number, total: number): string {
+  if (total <= 0 || part <= 0) return '0%';
+  const pct = (part / total) * 100;
+  return pct >= 10 || Number.isInteger(pct) ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`;
+}
+
+function formatMonthDay(isoDate: string): string {
+  return isoDate.length >= 10 ? isoDate.slice(5, 10) : isoDate;
+}
 
 function normalizeWordKey(input: string): string {
   return input
@@ -134,6 +180,11 @@ export default function AdminPage() {
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [wordInput, setWordInput] = useState('');
 
+  const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
+  const [analyticsLoaded, setAnalyticsLoaded] = useState(false);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+
   // Set page metadata & noindex robots tag strictly for /admin
   useEffect(() => {
     const prevTitle = document.title;
@@ -167,6 +218,29 @@ export default function AdminPage() {
     }, 2600);
   }, []);
 
+  const loadAnalytics = useCallback(async () => {
+    setLoadingAnalytics(true);
+    setAnalyticsError(null);
+    try {
+      const res = await fetchAdminAnalytics();
+      setAnalytics(res);
+      setAnalyticsLoaded(true);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setAnalyticsError(mapAdminError(err));
+      }
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, []);
+
   const loadSettings = useCallback(async () => {
     setLoadingSettings(true);
     setSettingsError(null);
@@ -180,6 +254,8 @@ export default function AdminPage() {
         setAuthed(false);
         setWishes([]);
         setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
         setAuthError('登录已过期，请重新登录。');
       } else {
         setSettingsError(mapAdminError(err));
@@ -210,6 +286,8 @@ export default function AdminPage() {
           setAuthed(false);
           setWishes([]);
           setSettingsLoaded(false);
+          setAnalyticsLoaded(false);
+          setAnalytics(null);
         } else {
           setListError(mapAdminError(err));
         }
@@ -294,6 +372,9 @@ export default function AdminPage() {
     setConfirmDeleteId(null);
     setSettingsLoaded(false);
     setSettingsError(null);
+    setAnalytics(null);
+    setAnalyticsLoaded(false);
+    setAnalyticsError(null);
     setWordInput('');
     setAuthError(null);
   };
@@ -301,7 +382,9 @@ export default function AdminPage() {
   const handleSelectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     setConfirmDeleteId(null);
-    if (tab === 'settings') {
+    if (tab === 'analytics') {
+      void loadAnalytics();
+    } else if (tab === 'settings') {
       if (!settingsLoaded) {
         void loadSettings();
       }
@@ -311,7 +394,9 @@ export default function AdminPage() {
   };
 
   const handleRefresh = () => {
-    if (activeTab === 'settings') {
+    if (activeTab === 'analytics') {
+      void loadAnalytics();
+    } else if (activeTab === 'settings') {
       void loadSettings();
     } else {
       void loadWishes(activeTab, 1, false);
@@ -334,6 +419,8 @@ export default function AdminPage() {
           setAuthed(false);
           setWishes([]);
           setSettingsLoaded(false);
+          setAnalyticsLoaded(false);
+          setAnalytics(null);
           setAuthError('登录已过期，请重新登录。');
         } else {
           setSettingsError(mapAdminError(err));
@@ -409,6 +496,8 @@ export default function AdminPage() {
         setAuthed(false);
         setWishes([]);
         setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
         setAuthError('登录已过期，请重新登录。');
       } else {
         setSettingsError(mapAdminError(err));
@@ -568,6 +657,13 @@ export default function AdminPage() {
     );
   }
 
+  const maxDailyPv = analytics
+    ? Math.max(1, ...analytics.daily.map((d) => d.pv))
+    : 1;
+  const recentDailyRows = analytics ? [...analytics.daily].reverse() : [];
+  const countryTotalPv = analytics?.total.pv ?? 0;
+  const sourceTotalPv = analytics?.total.pv ?? 0;
+
   return (
     <div className="min-h-[100svh] bg-[#F4FAFC] pb-16 text-[#0F2638]">
       {/* Sticky compact mobile header */}
@@ -592,18 +688,28 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleRefresh}
-              aria-label={activeTab === 'settings' ? '刷新规则设置' : '刷新列表'}
+              aria-label={
+                activeTab === 'analytics'
+                  ? '刷新访问数据'
+                  : activeTab === 'settings'
+                    ? '刷新规则设置'
+                    : '刷新列表'
+              }
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#147FA8]/20 bg-white text-[#48697B] transition-colors hover:border-[#147FA8] hover:text-[#147FA8]"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${
-                  activeTab === 'settings'
-                    ? loadingSettings || savingSettings
+                  activeTab === 'analytics'
+                    ? loadingAnalytics
                       ? 'animate-spin'
                       : ''
-                    : loadingList
-                      ? 'animate-spin'
-                      : ''
+                    : activeTab === 'settings'
+                      ? loadingSettings || savingSettings
+                        ? 'animate-spin'
+                        : ''
+                      : loadingList
+                        ? 'animate-spin'
+                        : ''
                 }`}
                 strokeWidth={1.5}
               />
@@ -623,11 +729,11 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-4">
-        {/* Status & Settings Tabs */}
+        {/* Status, Analytics & Settings Tabs */}
         <div
           role="tablist"
           aria-label="审核后台分类"
-          className="mb-4 grid grid-cols-4 gap-1.5 sm:gap-2"
+          className="mb-4 grid grid-cols-6 gap-1.5 sm:grid-cols-5 sm:gap-2"
         >
           {STATUS_TABS.map((tab) => {
             const active = activeTab === tab.key;
@@ -638,7 +744,7 @@ export default function AdminPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(tab.key)}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[11.5px] font-medium transition-colors sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
+                className={`col-span-2 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
                   active
                     ? 'border-[#147FA8] bg-[#0F2638] text-white'
                     : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
@@ -659,9 +765,24 @@ export default function AdminPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'analytics'}
+            onClick={() => handleSelectTab('analytics')}
+            className={`col-span-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12.5px] ${
+              activeTab === 'analytics'
+                ? 'border-[#147FA8] bg-[#0F2638] text-white'
+                : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
+            }`}
+          >
+            <BarChart3 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <span className="whitespace-nowrap">访问数据</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'settings'}
             onClick={() => handleSelectTab('settings')}
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[11.5px] font-medium transition-colors sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
+            className={`col-span-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12.5px] ${
               activeTab === 'settings'
                 ? 'border-[#147FA8] bg-[#0F2638] text-white'
                 : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
@@ -681,7 +802,246 @@ export default function AdminPage() {
           </div>
         )}
 
-        {activeTab === 'settings' ? (
+        {activeTab === 'analytics' ? (
+          <div className="space-y-4">
+            {analyticsError && (
+              <div
+                role="alert"
+                className="rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#9E4553]"
+              >
+                {analyticsError}
+              </div>
+            )}
+
+            {analytics && !analytics.table_ready && (
+              <div
+                role="status"
+                className="rounded-[6px] border border-[#D8C9A8] bg-[#FCF8EE] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#6E5C34]"
+              >
+                尚未检测到统计表 visit_daily_stats，请先在 Cloudflare D1 控制台执行建表 SQL，刷新后即可查看实时访问数据。
+              </div>
+            )}
+
+            {loadingAnalytics && !analyticsLoaded ? (
+              <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-[#6A8E9E]">
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                <span>正在加载访问数据</span>
+              </div>
+            ) : analytics ? (
+              <>
+                {/* 1. Top 4-Grid Overview */}
+                <section
+                  aria-label="访问数据概览"
+                  className="grid grid-cols-2 gap-2.5 sm:gap-3"
+                >
+                  <div className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]">
+                    <p className="text-[11.5px] text-[#6A8E9E]">今日访问（PV）</p>
+                    <p className="font-editorial-num mt-1.5 text-[28px] leading-none font-normal text-[#0F2638] tabular-nums">
+                      {analytics.today.pv.toLocaleString()}
+                    </p>
+                    <p className="font-editorial-num mt-2 text-[10.5px] text-[#7B9AA8]">
+                      {analytics.today.date}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]">
+                    <p className="text-[11.5px] text-[#6A8E9E]">今日访客（UV）</p>
+                    <p className="font-editorial-num mt-1.5 text-[28px] leading-none font-normal text-[#147FA8] tabular-nums">
+                      {analytics.today.uv.toLocaleString()}
+                    </p>
+                    <p className="font-editorial-num mt-2 text-[10.5px] text-[#7B9AA8]">
+                      {analytics.today.date}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]">
+                    <p className="text-[11.5px] text-[#6A8E9E]">累计访问（PV）</p>
+                    <p className="font-editorial-num mt-1.5 text-[28px] leading-none font-normal text-[#0F2638] tabular-nums">
+                      {analytics.total.pv.toLocaleString()}
+                    </p>
+                    <p className="mt-2 text-[10.5px] text-[#7B9AA8]">全站累计</p>
+                  </div>
+
+                  <div className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]">
+                    <p className="text-[11.5px] text-[#6A8E9E]">累计访客（UV）</p>
+                    <p className="font-editorial-num mt-1.5 text-[28px] leading-none font-normal text-[#5D4C7C] tabular-nums">
+                      {analytics.total.uv.toLocaleString()}
+                    </p>
+                    <p className="mt-2 text-[10.5px] text-[#7B9AA8]">按日去重累加</p>
+                  </div>
+                </section>
+
+                {/* 2. Country / Region Ranking */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                      国家/地区分布
+                    </h2>
+                    <span className="text-[11px] text-[#7B9AA8]">前 10</span>
+                  </div>
+
+                  {analytics.countries.length === 0 ? (
+                    <p className="mt-3 rounded-[6px] border border-dashed border-[#147FA8]/22 bg-[#F9FCFD] px-4 py-6 text-center text-[12.5px] text-[#6A8E9E]">
+                      暂无地区统计记录
+                    </p>
+                  ) : (
+                    <div className="mt-3.5 space-y-3">
+                      {analytics.countries.map((row) => {
+                        const widthPct =
+                          countryTotalPv > 0 ? Math.min(100, (row.pv / countryTotalPv) * 100) : 0;
+                        return (
+                          <div key={row.country}>
+                            <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate font-medium text-[#0F2638]">
+                                  {formatCountryLabel(row.country)}
+                                </span>
+                                <span className="font-editorial-meta shrink-0 rounded-[4px] bg-[#EEF7FA] px-1.5 py-0.5 text-[10px] text-[#6A8E9E]">
+                                  {row.country}
+                                </span>
+                              </div>
+                              <div className="font-editorial-num shrink-0 text-[11.5px] text-[#48697B] tabular-nums">
+                                <span className="font-medium text-[#0F2638]">{row.pv.toLocaleString()}</span>
+                                <span className="mx-1 text-[#A4B9C3]">/</span>
+                                <span>{row.uv.toLocaleString()} UV</span>
+                                <span className="ml-2 inline-block min-w-[34px] text-right text-[#6A8E9E]">
+                                  {formatSharePct(row.pv, countryTotalPv)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#EEF7FA]">
+                              <div
+                                className="h-full rounded-full bg-[#147FA8] transition-all duration-300"
+                                style={{ width: `${Math.max(row.pv > 0 ? 2 : 0, widthPct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
+                {/* 3. Traffic Source Ranking */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                      流量来源分布
+                    </h2>
+                    <span className="text-[11px] text-[#7B9AA8]">PV / UV</span>
+                  </div>
+
+                  {analytics.sources.length === 0 ? (
+                    <p className="mt-3 rounded-[6px] border border-dashed border-[#147FA8]/22 bg-[#F9FCFD] px-4 py-6 text-center text-[12.5px] text-[#6A8E9E]">
+                      暂无来源统计记录
+                    </p>
+                  ) : (
+                    <div className="mt-3.5 space-y-3">
+                      {analytics.sources.map((row) => {
+                        const widthPct =
+                          sourceTotalPv > 0 ? Math.min(100, (row.pv / sourceTotalPv) * 100) : 0;
+                        return (
+                          <div key={row.source}>
+                            <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                              <span className="min-w-0 truncate font-medium text-[#0F2638]">
+                                {formatSourceLabel(row.source)}
+                              </span>
+                              <div className="font-editorial-num shrink-0 text-[11.5px] text-[#48697B] tabular-nums">
+                                <span className="font-medium text-[#0F2638]">{row.pv.toLocaleString()}</span>
+                                <span className="mx-1 text-[#A4B9C3]">/</span>
+                                <span>{row.uv.toLocaleString()} UV</span>
+                                <span className="ml-2 inline-block min-w-[34px] text-right text-[#6A8E9E]">
+                                  {formatSharePct(row.pv, sourceTotalPv)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F4F0FA]">
+                              <div
+                                className="h-full rounded-full bg-[#7F6BA6] transition-all duration-300"
+                                style={{ width: `${Math.max(row.pv > 0 ? 2 : 0, widthPct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
+                {/* 4. Recent 14 Days Trend */}
+                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
+                      最近 14 天趋势
+                    </h2>
+                    <div className="flex items-center gap-2.5 text-[10.5px] text-[#6A8E9E]">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="inline-block h-2 w-2 rounded-full bg-[#7CC8E8]" />
+                        PV
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="inline-block h-2 w-2 rounded-full bg-[#147FA8]" />
+                        UV
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3.5 space-y-2.5">
+                    {recentDailyRows.map((row) => {
+                      const pvPct = Math.min(100, (row.pv / maxDailyPv) * 100);
+                      const uvPct = Math.min(100, (row.uv / maxDailyPv) * 100);
+                      const isToday = row.date === analytics.today.date;
+                      return (
+                        <div
+                          key={row.date}
+                          className="flex items-center gap-2.5 text-[12px]"
+                        >
+                          <div className="flex w-[74px] shrink-0 items-center gap-1">
+                            <span
+                              className={`font-editorial-num tabular-nums ${
+                                isToday ? 'font-medium text-[#147FA8]' : 'text-[#48697B]'
+                              }`}
+                            >
+                              {formatMonthDay(row.date)}
+                            </span>
+                            {isToday && (
+                              <span className="rounded-[3px] bg-[#E6F4FA] px-1 py-0.5 text-[9.5px] leading-none text-[#147FA8]">
+                                今日
+                              </span>
+                            )}
+                          </div>
+                          <div className="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#EEF7FA]">
+                            {row.pv > 0 && (
+                              <div
+                                className="absolute inset-y-0 left-0 rounded-full bg-[#7CC8E8]"
+                                style={{ width: `${Math.max(2, pvPct)}%` }}
+                              />
+                            )}
+                            {row.uv > 0 && (
+                              <div
+                                className="absolute inset-y-0 left-0 rounded-full bg-[#147FA8]"
+                                style={{ width: `${Math.max(2, uvPct)}%` }}
+                              />
+                            )}
+                          </div>
+                          <div className="font-editorial-num w-[68px] shrink-0 text-right text-[11.5px] text-[#48697B] tabular-nums">
+                            <span className="font-medium text-[#0F2638]">{row.pv}</span>
+                            <span className="mx-1 text-[#A4B9C3]">/</span>
+                            <span>{row.uv}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-4 border-t border-[#147FA8]/10 pt-3 text-[11px] leading-relaxed text-[#7B9AA8]">
+                    按日本标准时间（UTC+9）每日聚合，自动过滤常见爬虫与预览抓取，不存储原始 IP 地址。
+                  </p>
+                </section>
+              </>
+            ) : null}
+          </div>
+        ) : activeTab === 'settings' ? (
           <div className="space-y-4">
             {settingsError && (
               <div
