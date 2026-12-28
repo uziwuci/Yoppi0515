@@ -283,7 +283,7 @@ export function HeroCountdown({
 
               <h1 className="relative z-10 flex flex-col items-center">
                 <span
-                  className={`font-art-title block text-[38px] leading-[1.15] font-normal tracking-[0.18em] sm:text-[56px] sm:tracking-[0.22em] lg:text-[66px] ${
+                  className={`font-handwriting block px-1.5 py-0.5 text-[44px] leading-[1.28] font-normal tracking-[0.12em] sm:text-[64px] sm:tracking-[0.16em] lg:text-[78px] ${
                     theme === 'valigia' ? 'hero-wordmark-valigia' : 'hero-wordmark-fluctus'
                   }`}
                 >
@@ -330,13 +330,13 @@ export function HeroCountdown({
                   }`}
                 >
                   <span
-                    className="font-editorial-num inline-flex items-center justify-center text-[42px] font-light leading-[1.06] tracking-[0.04em] sm:text-[68px] lg:text-[78px]"
+                    className="font-handwriting inline-flex items-center justify-center text-[42px] font-normal leading-[1.2] tracking-normal sm:text-[68px] lg:text-[80px]"
                     aria-label={block.value}
                   >
                     {block.value.split('').map((ch, digitIdx) => (
                       <span
                         key={`${block.key}-${digitIdx}`}
-                        className="inline-block overflow-hidden"
+                        className="inline-flex w-[0.58em] shrink-0 justify-center overflow-hidden py-0.5"
                       >
                         <span
                           key={`${block.key}-${digitIdx}-${ch}`}
