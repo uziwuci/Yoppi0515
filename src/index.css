@@ -72,12 +72,21 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "YoppiHand";
+  src: url("/fonts/yoppi-handwriting.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-art-title: "Kaisei Decol", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif;
   --font-script: "Pinyon Script", Georgia, serif;
   --font-display: "Cormorant Garamond", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", Georgia, serif;
   --font-serif: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --font-meta: "DM Sans", "Shippori Mincho", "Noto Serif SC", sans-serif;
+  --font-handwriting: "YoppiHand", "Shippori Mincho", "Noto Serif SC", serif;
   --font-sans: var(--font-serif);
   --font-user-body: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
@@ -211,6 +220,11 @@ html[data-theme="valigia"] .themed-canvas-surface {
 .font-editorial-meta {
   font-family: var(--font-meta);
   font-variant-numeric: tabular-nums;
+}
+
+.font-handwriting {
+  font-family: var(--font-handwriting);
+  font-feature-settings: "palt" 1;
 }
 
 .wish-body-text {

@@ -133,7 +133,7 @@ export function DailySongCard({ lang, theme, albumMeta, onSelectTheme }: DailySo
                   {song.title}
                 </h3>
 
-                <p className="mt-2.5 text-[13px] leading-[1.85] tracking-[0.03em] text-[var(--ink-secondary)]">
+                <p className="font-handwriting mt-3 text-[15px] leading-[1.95] tracking-[0.04em] text-[var(--ink-secondary)] sm:text-[16px]">
                   {song.note[lang]}
                 </p>
 

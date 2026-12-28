@@ -279,11 +279,11 @@ function AlbumCard({
           </span>
         </div>
 
-        <p className="mt-1.5 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-secondary)] sm:text-[13px]">
+        <p className="font-handwriting mt-2 text-[15px] font-normal tracking-[0.06em] text-[var(--ink-primary)]/85 sm:text-[16px]">
           {album.conceptTitle[lang]}
         </p>
 
-        <p className="mt-3 text-[13px] leading-[1.85] tracking-[0.03em] text-[var(--ink-secondary)]">
+        <p className="font-handwriting mt-3 text-[15px] leading-[1.95] tracking-[0.04em] text-[var(--ink-secondary)] sm:text-[15.5px]">
           {album.conceptBody[lang]}
         </p>
 

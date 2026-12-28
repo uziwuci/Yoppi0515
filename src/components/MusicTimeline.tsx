@@ -33,7 +33,7 @@ export function MusicTimeline({
         <h2 className="font-editorial-serif text-[27px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[36px]">
           {t.timelineTitle}
         </h2>
-        <p className="font-editorial-serif max-w-xl text-[13.5px] leading-[1.85] tracking-[0.04em] text-[var(--ink-secondary)]">
+        <p className="font-handwriting max-w-xl text-[15.5px] leading-[1.95] tracking-[0.04em] text-[var(--ink-secondary)] sm:text-[16.5px]">
           {t.timelineLead}
         </p>
       </div>
@@ -87,7 +87,7 @@ export function MusicTimeline({
                   <p className="font-display-serif mt-0.5 text-[21px] tracking-[0.04em] text-[var(--ink-primary)]">
                     {valigia.title}
                   </p>
-                  <p className="font-editorial-serif mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="font-handwriting mt-1.5 line-clamp-2 text-[14px] leading-[1.7] tracking-[0.03em] text-[var(--ink-secondary)]">
                     {valigia.conceptTitle[lang]}
                   </p>
                 </div>
@@ -130,7 +130,7 @@ export function MusicTimeline({
                   <p className="font-display-serif mt-0.5 text-[22px] italic tracking-[0.04em] text-[var(--ink-primary)]">
                     {fluctus.title}
                   </p>
-                  <p className="font-editorial-serif mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="font-handwriting mt-1.5 line-clamp-2 text-[14px] leading-[1.7] tracking-[0.03em] text-[var(--ink-secondary)]">
                     {fluctus.conceptTitle[lang]}
                   </p>
                 </div>
