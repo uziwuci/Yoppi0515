@@ -283,7 +283,7 @@ export function HeroCountdown({
 
               <h1 className="relative z-10 flex flex-col items-center">
                 <span
-                  className={`font-handwriting block px-1.5 py-0.5 text-[44px] leading-[1.28] font-normal tracking-[0.12em] sm:text-[64px] sm:tracking-[0.16em] lg:text-[78px] ${
+                  className={`font-art-title block text-[38px] leading-[1.15] font-normal tracking-[0.18em] sm:text-[56px] sm:tracking-[0.22em] lg:text-[66px] ${
                     theme === 'valigia' ? 'hero-wordmark-valigia' : 'hero-wordmark-fluctus'
                   }`}
                 >

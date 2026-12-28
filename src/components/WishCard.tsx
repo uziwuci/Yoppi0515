@@ -355,10 +355,10 @@ function SealedCapsuleEnvelope({
         <EmbossedWaxSealSvg idSuffix={`${wishId}-${skin}`} palette={s.wax} />
       </div>
 
-      <p className={`relative z-10 font-handwriting text-[16px] font-normal tracking-[0.07em] ${titleColorClass}`}>
+      <p className={`relative z-10 font-editorial-serif text-[13.5px] font-medium tracking-[0.08em] ${titleColorClass}`}>
         {title}
       </p>
-      <p className={`relative z-10 font-handwriting mt-1 text-[12.5px] leading-relaxed tracking-[0.04em] ${metaColorClass}`}>
+      <p className={`relative z-10 mt-1 text-[10.5px] leading-relaxed tracking-[0.04em] ${metaColorClass}`}>
         {desc}
       </p>
     </div>
