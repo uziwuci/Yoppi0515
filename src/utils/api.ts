@@ -488,6 +488,13 @@ let visitReportedThisLoad = false;
  */
 export function reportPageVisit(): void {
   if (typeof window === 'undefined' || visitReportedThisLoad) return;
+  if (typeof navigator !== 'undefined' && navigator.webdriver === true) return;
+  if (
+    typeof document !== 'undefined' &&
+    (document.visibilityState as string) === 'prerender'
+  ) {
+    return;
+  }
   const pathname = window.location.pathname;
   if (pathname === '/admin' || pathname === '/admin/') return;
   visitReportedThisLoad = true;

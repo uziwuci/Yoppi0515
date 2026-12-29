@@ -574,19 +574,75 @@ export function getRecentJstDates(days: number, nowMs = Date.now()): string[] {
   return out;
 }
 
+const MIN_VALID_UA_LENGTH = 15;
+
 const BOT_UA_PATTERN =
-  /twitterbot|facebookexternalhit|facebot|slackbot|discordbot|telegrambot|whatsapp|line-poker|linedeveloper|linkedinbot|pinterest|embedly|quora link preview|vkshare|applebot|googlebot|bingbot|bingpreview|baiduspider|yandex|duckduckbot|sogou|bytespider|petalbot|gptbot|claudebot|anthropic-ai|ccbot|semrush|ahrefs|mj12bot|dotbot|bot\b|\bbot|spider|crawler|slurp|headlesschrome|phantomjs|lighthouse|pagespeed|curl\/|wget\/|python-requests|go-http-client|axios\/|node-fetch|uptime|pingdom|statuscake|monitor/i;
+  /twitterbot|facebookexternalhit|facebot|slackbot|discordbot|telegrambot|whatsapp|line-poker|linedeveloper|linkedinbot|pinterestbot|embedly|quora link preview|vkshare|applebot|googlebot|bingbot|bingpreview|baiduspider|yandex|duckduckbot|sogou|360spider|yisouspider|bytespider|petalbot|gptbot|claudebot|oai-searchbot|anthropic-ai|ccbot|amazonbot|meta-externalagent|semrush|ahrefs|mj12bot|dotbot|censys|shodan|zgrab|masscan|nmap|nuclei|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|\bbot|bot\b|bot(?=\d)|crawler|spider|slurp|archiver|scraper|headless|phantomjs|playwright|puppeteer|selenium|webdriver|curl\/|wget\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|java\/|okhttp|axios\/|node-fetch|undici|libwww|postman|insomnia|httpclient/i;
+
+const PREFETCH_PURPOSE_PATTERN = /prefetch|preview/i;
 
 /**
- * Filters automated crawlers, link-preview fetchers (e.g. Twitterbot), and CLI clients.
- * Intentionally avoids matching plain "twitter" so real visitors using X's in-app browser
- * (`Twitter for iPhone` / `TwitterAndroid`) are still counted accurately.
+ * Filters automated crawlers, link-preview fetchers (e.g. Twitterbot), scanners, and CLI clients.
+ * Intentionally avoids matching plain "twitter", "line", "pinterest", "java", or "monitor"
+ * so real visitors using X, LINE, WeChat, or QQ in-app browsers are still counted accurately.
  */
 export function isBotUserAgent(userAgent: string | null | undefined): boolean {
   if (!userAgent) return true;
   const trimmed = userAgent.trim();
-  if (trimmed.length < 5) return true;
+  if (trimmed.length < MIN_VALID_UA_LENGTH) return true;
   return BOT_UA_PATTERN.test(trimmed);
+}
+
+/**
+ * Detects browser/proxy prefetch or link-preview requests via Sec-Purpose / Purpose headers.
+ */
+export function isPrefetchOrPreviewRequest(request: Request): boolean {
+  const secPurpose = request.headers.get('Sec-Purpose') ?? '';
+  const purpose = request.headers.get('Purpose') ?? '';
+  return PREFETCH_PURPOSE_PATTERN.test(secPurpose) || PREFETCH_PURPOSE_PATTERN.test(purpose);
+}
+
+/**
+ * Strictly requires a same-origin Origin (or Referer fallback only when Origin is absent)
+ * on POST visit reports to block cross-site or blind script requests.
+ */
+function isSameOriginPostRequest(request: Request): boolean {
+  let requestOrigin: string;
+  try {
+    requestOrigin = new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+
+  const originHeader = request.headers.get('Origin')?.trim();
+  if (originHeader) {
+    if (originHeader.toLowerCase() === 'null') return false;
+    try {
+      return new URL(originHeader).origin === requestOrigin;
+    } catch {
+      return false;
+    }
+  }
+
+  const refererHeader = request.headers.get('Referer')?.trim();
+  if (!refererHeader) return false;
+  try {
+    return new URL(refererHeader).origin === requestOrigin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Unified visit filter combining UA checks, prefetch/preview headers, and strict same-origin
+ * validation for POST beacons. Never filters by datacenter IP, ASN, or country so proxy users
+ * remain counted accurately.
+ */
+export function isAutomatedVisit(request: Request): boolean {
+  if (isBotUserAgent(request.headers.get('User-Agent'))) return true;
+  if (isPrefetchOrPreviewRequest(request)) return true;
+  if (request.method.toUpperCase() === 'POST' && !isSameOriginPostRequest(request)) return true;
+  return false;
 }
 
 /**

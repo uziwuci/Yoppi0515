@@ -1,9 +1,8 @@
 import {
   type Env,
-  checkOrigin,
   extractVisitCountry,
   getJstDateString,
-  isBotUserAgent,
+  isAutomatedVisit,
   jsonResponse,
   normalizeVisitSource,
 } from '../../functions-lib/shared';
@@ -15,17 +14,14 @@ interface VisitBody {
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
-  if (!checkOrigin(request)) {
-    return jsonResponse({ ok: false, error: 'Cross-origin request rejected.' }, 403);
+
+  // Skip crawlers, link-preview scrapers, prefetch requests, and cross-origin/direct POSTs.
+  if (isAutomatedVisit(request)) {
+    return jsonResponse({ ok: true, skipped: true }, 200);
   }
 
   // Silently succeed without DB binding so homepage never errors.
   if (!env.DB) {
-    return jsonResponse({ ok: true }, 200);
-  }
-
-  // Ignore crawlers, link-preview scrapers (e.g. Twitterbot), and empty/automated UAs.
-  if (isBotUserAgent(request.headers.get('User-Agent'))) {
     return jsonResponse({ ok: true }, 200);
   }
 
