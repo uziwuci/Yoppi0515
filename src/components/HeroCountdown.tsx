@@ -330,13 +330,13 @@ export function HeroCountdown({
                   }`}
                 >
                   <span
-                    className="font-handwriting inline-flex items-center justify-center text-[42px] font-normal leading-[1.2] tracking-normal sm:text-[68px] lg:text-[80px]"
+                    className="font-countdown inline-flex items-center justify-center text-[40px] font-normal leading-[1.12] tracking-normal sm:text-[64px] lg:text-[76px]"
                     aria-label={block.value}
                   >
                     {block.value.split('').map((ch, digitIdx) => (
                       <span
                         key={`${block.key}-${digitIdx}`}
-                        className="inline-flex w-[0.58em] shrink-0 justify-center overflow-hidden py-0.5"
+                        className="inline-flex w-[0.57em] shrink-0 justify-center overflow-hidden py-0.5"
                       >
                         <span
                           key={`${block.key}-${digitIdx}-${ch}`}
