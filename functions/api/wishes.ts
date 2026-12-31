@@ -3,13 +3,13 @@ import {
   type WishRow,
   ANONYMOUS_NICKNAME_SENTINEL,
   BIRTHDAY_UTC_MS,
-  PUBLIC_APPROVED_SQL,
   checkOrigin,
   checkRateLimit,
   isBirthdayUnlocked,
   isValidSkin,
   jsonResponse,
   loadModerationSettings,
+  queryPublicWishes,
   resolveWishModerationOutcome,
   sanitizeText,
   serializeWishRow,
@@ -44,45 +44,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 50) : 12;
     const offset = (page - 1) * limit;
 
-    let rowsResult: D1Result<WishRow>;
-    let totalRow: { total: number } | null;
-
-    if (skinFilter) {
-      [rowsResult, totalRow] = await Promise.all([
-        env.DB.prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
-           FROM wishes
-           WHERE skin = ? AND ${PUBLIC_APPROVED_SQL}
-           ORDER BY id DESC
-           LIMIT ? OFFSET ?`,
-        )
-          .bind(skinFilter, limit, offset)
-          .all<WishRow>(),
-        env.DB.prepare(
-          `SELECT COUNT(*) AS total FROM wishes WHERE skin = ? AND ${PUBLIC_APPROVED_SQL}`,
-        )
-          .bind(skinFilter)
-          .first<{ total: number }>(),
-      ]);
-    } else {
-      [rowsResult, totalRow] = await Promise.all([
-        env.DB.prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
-           FROM wishes
-           WHERE ${PUBLIC_APPROVED_SQL}
-           ORDER BY id DESC
-           LIMIT ? OFFSET ?`,
-        )
-          .bind(limit, offset)
-          .all<WishRow>(),
-        env.DB.prepare(
-          `SELECT COUNT(*) AS total FROM wishes WHERE ${PUBLIC_APPROVED_SQL}`,
-        ).first<{ total: number }>(),
-      ]);
-    }
-
-    const total = totalRow?.total ?? 0;
-    const wishes = (rowsResult.results ?? []).map((row) => serializeWishRow(row, unlocked));
+    const { rows, total } = await queryPublicWishes(env.DB, {
+      skinFilter,
+      limit,
+      offset,
+    });
+    const wishes = rows.map((row) => serializeWishRow(row, unlocked));
 
     return jsonResponse({
       ok: true,

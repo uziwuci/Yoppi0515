@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   BarChart3,
   Check,
+  EyeOff,
   Loader2,
   Lock,
   LogOut,
   Plus,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -30,6 +32,8 @@ import {
   fetchAdminAnalytics,
   fetchAdminSettings,
   fetchAdminWishes,
+  hideAdminWish,
+  restoreAdminWish,
   updateAdminSettings,
 } from '../utils/api';
 import { isWishAnonymous, resolveWishAuthor } from '../data/i18n';
@@ -40,6 +44,7 @@ type AdminTab = WishStatus | 'analytics' | 'settings';
 const STATUS_TABS: Array<{ key: WishStatus; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'approved', label: '已公开' },
+  { key: 'hidden', label: '已隐藏' },
   { key: 'blocked', label: '已拦截' },
 ];
 
@@ -158,8 +163,10 @@ export default function AdminPage() {
   const [counts, setCounts] = useState<AdminCounts>({
     pending: 0,
     approved: 0,
+    hidden: 0,
     blocked: 0,
   });
+  const [hiddenReady, setHiddenReady] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [moderationRequired, setModerationRequired] = useState(true);
@@ -278,6 +285,7 @@ export default function AdminPage() {
         const res = await fetchAdminWishes({ status, page: targetPage, limit: 30 });
         setAuthed(true);
         setCounts(res.counts);
+        setHiddenReady(res.hidden_ready ?? true);
         setPage(res.page);
         setHasMore(res.has_more);
         setModerationRequired(res.moderation_required);
@@ -309,6 +317,7 @@ export default function AdminPage() {
         if (!active) return;
         setAuthed(true);
         setCounts(res.counts);
+        setHiddenReady(res.hidden_ready ?? true);
         setPage(res.page);
         setHasMore(res.has_more);
         setModerationRequired(res.moderation_required);
@@ -518,6 +527,7 @@ export default function AdminPage() {
     if (busyId !== null) return;
     setBusyId(item.id);
     setListError(null);
+    setConfirmDeleteId(null);
     try {
       await approveAdminWish(item.id);
       setWishes((prev) => prev.filter((w) => w.id !== item.id));
@@ -530,6 +540,70 @@ export default function AdminPage() {
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setListError(mapAdminError(err));
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleHide = async (item: AdminWishItem) => {
+    if (busyId !== null) return;
+    setBusyId(item.id);
+    setListError(null);
+    setConfirmDeleteId(null);
+    try {
+      await hideAdminWish(item.id);
+      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setCounts((prev) => ({
+        ...prev,
+        [item.status]: Math.max(0, prev[item.status] - 1),
+        hidden: item.status === 'hidden' ? prev.hidden : prev.hidden + 1,
+      }));
+      flashNotice(`已隐藏 NO.${formatWishNumber(item.wish_number)}，可在「已隐藏」中二审`);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setListError(mapAdminError(err));
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRestore = async (item: AdminWishItem) => {
+    if (busyId !== null) return;
+    setBusyId(item.id);
+    setListError(null);
+    setConfirmDeleteId(null);
+    try {
+      await restoreAdminWish(item.id);
+      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setCounts((prev) => ({
+        ...prev,
+        [item.status]: Math.max(0, prev[item.status] - 1),
+        approved: item.status === 'approved' ? prev.approved : prev.approved + 1,
+      }));
+      flashNotice(`已恢复公开 NO.${formatWishNumber(item.wish_number)}`);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
         setAuthError('登录已过期，请重新登录。');
       } else {
         setListError(mapAdminError(err));
@@ -734,27 +808,36 @@ export default function AdminPage() {
         <div
           role="tablist"
           aria-label="审核后台分类"
-          className="mb-4 grid grid-cols-6 gap-1.5 sm:grid-cols-5 sm:gap-2"
+          className="font-system-prose mb-4 grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2"
         >
           {STATUS_TABS.map((tab) => {
             const active = activeTab === tab.key;
+            const isHiddenAlert = !active && tab.key === 'hidden' && counts.hidden > 0;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
+                data-tab={tab.key}
                 aria-selected={active}
+                aria-label={`${tab.label} (${counts[tab.key]})`}
                 onClick={() => handleSelectTab(tab.key)}
-                className={`col-span-2 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1.5 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[12.5px] ${
+                className={`col-span-1 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[8px] border px-1 py-1 text-[11.5px] font-medium transition-colors sm:min-h-[44px] sm:flex-row sm:gap-1 sm:px-2 sm:text-[12px] ${
                   active
                     ? 'border-[#147FA8] bg-[#0F2638] text-white'
-                    : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
+                    : isHiddenAlert
+                      ? 'border-[#D9BE89] bg-[#FDF9F0] text-[#7D5513] hover:border-[#C7A45E]'
+                      : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
                 }`}
               >
                 <span className="whitespace-nowrap">{tab.label}</span>
                 <span
                   className={`font-editorial-num rounded-full px-1.5 py-0.5 text-[10px] leading-none sm:text-[11px] ${
-                    active ? 'bg-white/18 text-white' : 'bg-[#EEF7FA] text-[#48697B]'
+                    active
+                      ? 'bg-white/18 text-white'
+                      : isHiddenAlert
+                        ? 'bg-[#F5E7C8] text-[#7D5513]'
+                        : 'bg-[#EEF7FA] text-[#48697B]'
                   }`}
                 >
                   {counts[tab.key]}
@@ -766,9 +849,10 @@ export default function AdminPage() {
           <button
             type="button"
             role="tab"
+            data-tab="analytics"
             aria-selected={activeTab === 'analytics'}
             onClick={() => handleSelectTab('analytics')}
-            className={`col-span-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12.5px] ${
+            className={`col-span-2 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12px] ${
               activeTab === 'analytics'
                 ? 'border-[#147FA8] bg-[#0F2638] text-white'
                 : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
@@ -781,9 +865,10 @@ export default function AdminPage() {
           <button
             type="button"
             role="tab"
+            data-tab="settings"
             aria-selected={activeTab === 'settings'}
             onClick={() => handleSelectTab('settings')}
-            className={`col-span-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12.5px] ${
+            className={`col-span-2 flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1 text-[12px] font-medium transition-colors sm:col-span-1 sm:text-[12px] ${
               activeTab === 'settings'
                 ? 'border-[#147FA8] bg-[#0F2638] text-white'
                 : 'border-[#147FA8]/18 bg-white text-[#48697B] hover:border-[#147FA8]/50'
@@ -1248,10 +1333,19 @@ export default function AdminPage() {
           </div>
         ) : (
           <>
+            {activeTab === 'hidden' && !hiddenReady && (
+              <div
+                role="status"
+                className="font-system-prose mb-3 rounded-[6px] border border-[#D8C9A8] bg-[#FCF8EE] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#6E5C34]"
+              >
+                尚未检测到 wishes.is_hidden 字段，请先在 Cloudflare D1 控制台执行增量迁移 SQL，完成后即可使用「隐藏 / 恢复公开」功能。
+              </div>
+            )}
+
             {listError && (
               <div
                 role="alert"
-                className="mb-3 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] text-[#9E4553]"
+                className="font-system-prose mb-3 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12px] text-[#9E4553]"
               >
                 {listError}
               </div>
@@ -1273,16 +1367,18 @@ export default function AdminPage() {
                 {wishes.map((item) => {
                   const isBusy = busyId === item.id;
                   const confirmingDelete = confirmDeleteId === item.id;
+                  const no = formatWishNumber(item.wish_number);
                   return (
                     <article
                       key={item.id}
+                      data-wish-id={item.id}
                       className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]"
                     >
                       {/* Top metadata row */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#147FA8]/10 pb-2.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-editorial-num text-[12px] font-medium text-[#147FA8]">
-                            NO.{formatWishNumber(item.wish_number)}
+                            NO.{no}
                           </span>
                           <span className="font-editorial-meta rounded-full border border-[#147FA8]/18 bg-[#F4FAFC] px-2 py-0.5 text-[10px] text-[#48697B]">
                             {SKIN_LABELS[item.skin]}
@@ -1290,6 +1386,15 @@ export default function AdminPage() {
                           {item.is_capsule && (
                             <span className="rounded-full border border-[#C8B9DF] bg-[#F4F0FA] px-2 py-0.5 text-[10px] text-[#5D4C7C]">
                               时间胶囊
+                            </span>
+                          )}
+                          {item.status === 'hidden' && (
+                            <span
+                              data-status-badge="hidden"
+                              className="font-system-prose inline-flex items-center gap-1 rounded-full border border-[#D9BE89] bg-[#FDF6E7] px-2 py-0.5 text-[10px] font-medium text-[#7D5513]"
+                            >
+                              <EyeOff className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+                              <span>已隐藏</span>
                             </span>
                           )}
                         </div>
@@ -1311,34 +1416,19 @@ export default function AdminPage() {
                       </p>
 
                       {/* Actions */}
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#147FA8]/10 pt-3">
-                        {activeTab !== 'approved' && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => {
-                              void handleApprove(item);
-                            }}
-                            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#147FA8] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                            ) : (
-                              <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            )}
-                            <span>通过</span>
-                          </button>
-                        )}
-
+                      <div className="font-system-prose mt-4 flex flex-wrap items-center gap-2 border-t border-[#147FA8]/10 pt-3">
                         {confirmingDelete ? (
-                          <div className="flex flex-1 items-center gap-2">
+                          <div className="flex w-full items-center gap-2">
                             <button
                               type="button"
+                              data-action="confirm-delete"
+                              data-wish-id={item.id}
+                              aria-label={`确认删除留言 NO.${no}`}
                               disabled={isBusy}
                               onClick={() => {
                                 void handleDelete(item);
                               }}
-                              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#B44658] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#B44658] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
                             >
                               {isBusy ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
@@ -1349,6 +1439,8 @@ export default function AdminPage() {
                             </button>
                             <button
                               type="button"
+                              data-action="cancel-delete"
+                              data-wish-id={item.id}
                               disabled={isBusy}
                               onClick={() => setConfirmDeleteId(null)}
                               className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#147FA8]/20 bg-white px-4 text-[12px] text-[#48697B]"
@@ -1357,17 +1449,87 @@ export default function AdminPage() {
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setConfirmDeleteId(item.id)}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#E8B2BA] bg-[#FDF1F3] px-4 text-[12.5px] font-medium text-[#9E4553] transition-colors hover:bg-[#FCE4E8] disabled:opacity-55 ${
-                              activeTab === 'approved' ? 'flex-1' : ''
-                            }`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            <span>彻底删除</span>
-                          </button>
+                          <>
+                            {item.status === 'hidden' ? (
+                              <button
+                                type="button"
+                                data-action="restore"
+                                data-wish-id={item.id}
+                                aria-label={`恢复公开留言 NO.${no}`}
+                                disabled={isBusy}
+                                onClick={() => {
+                                  void handleRestore(item);
+                                }}
+                                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#147FA8] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                                ) : (
+                                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                )}
+                                <span>恢复公开</span>
+                              </button>
+                            ) : (
+                              <>
+                                {item.status !== 'approved' && (
+                                  <button
+                                    type="button"
+                                    data-action="approve"
+                                    data-wish-id={item.id}
+                                    aria-label={`通过留言 NO.${no}`}
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      void handleApprove(item);
+                                    }}
+                                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#147FA8] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                    )}
+                                    <span>通过</span>
+                                  </button>
+                                )}
+
+                                {(item.status === 'approved' || item.status === 'pending') && (
+                                  <button
+                                    type="button"
+                                    data-action="hide"
+                                    data-wish-id={item.id}
+                                    aria-label={`隐藏留言 NO.${no}`}
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      void handleHide(item);
+                                    }}
+                                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#D9BE89] bg-[#FDF6E7] px-4 text-[12.5px] font-medium text-[#7D5513] transition-colors hover:bg-[#F9ECD0] disabled:opacity-55 ${
+                                      item.status === 'approved' ? 'flex-1' : 'shrink-0'
+                                    }`}
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                                    ) : (
+                                      <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                    )}
+                                    <span>隐藏</span>
+                                  </button>
+                                )}
+                              </>
+                            )}
+
+                            <button
+                              type="button"
+                              data-action="delete"
+                              data-wish-id={item.id}
+                              aria-label={`删除留言 NO.${no}`}
+                              disabled={isBusy}
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E8B2BA]/90 bg-white px-4 text-[12px] font-medium text-[#A64857] transition-colors hover:bg-[#FDF1F3] disabled:opacity-55"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              <span>删除</span>
+                            </button>
+                          </>
                         )}
                       </div>
                     </article>

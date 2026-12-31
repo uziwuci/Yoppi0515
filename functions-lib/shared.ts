@@ -11,7 +11,7 @@ export const BIRTHDAY_UTC_MS = Date.parse(BIRTHDAY_ISO);
 export const VALID_SKINS = ['fluctus', 'valigia', 'page', 'live'] as const;
 export type WishSkin = (typeof VALID_SKINS)[number];
 
-export const VALID_STATUSES = ['approved', 'pending', 'blocked'] as const;
+export const VALID_STATUSES = ['approved', 'pending', 'blocked', 'hidden'] as const;
 export type WishStatus = (typeof VALID_STATUSES)[number];
 
 export const VALID_BLOCKED_ACTIONS = ['reject', 'block', 'drop'] as const;
@@ -37,6 +37,20 @@ export type WishModerationOutcome =
  */
 export const PUBLIC_APPROVED_SQL = "(status IS NULL OR status = '' OR status = 'approved')";
 
+/**
+ * Public visibility filter after is_hidden migration: excludes hidden wishes as well as
+ * pending/blocked rows while remaining compatible with legacy empty/NULL status.
+ */
+export const PUBLIC_VISIBLE_SQL =
+  "COALESCE(is_hidden, 0) = 0 AND (status IS NULL OR status = '' OR status = 'approved')";
+
+/**
+ * Effective status expression for admin grouping/display when is_hidden exists.
+ * Hidden always takes precedence over underlying status ('approved' / 'pending' / 'blocked').
+ */
+export const EFFECTIVE_STATUS_SQL =
+  "CASE WHEN COALESCE(is_hidden, 0) = 1 THEN 'hidden' ELSE COALESCE(NULLIF(status, ''), 'approved') END";
+
 export const ADMIN_COOKIE_NAME = 'yoppi_admin_session';
 export const ADMIN_SESSION_TTL_SEC = 43200; // 12 hours
 
@@ -48,6 +62,7 @@ export interface WishRow {
   is_capsule: number;
   likes: number;
   status?: string | null;
+  is_hidden?: number | null;
   created_at: string;
 }
 
@@ -86,7 +101,8 @@ export function isValidBlockedAction(value: unknown): value is BlockedAction {
   );
 }
 
-export function normalizeEffectiveStatus(value: unknown): WishStatus {
+export function normalizeEffectiveStatus(value: unknown, isHidden?: unknown): WishStatus {
+  if (isHidden === 1 || isHidden === true || value === 'hidden') return 'hidden';
   if (value === 'pending' || value === 'blocked') return value;
   return 'approved';
 }
@@ -716,4 +732,303 @@ export function normalizeVisitSource(rawReferrer: unknown, requestHostname: stri
 
   return host.slice(0, 80);
 }
+
+/**
+ * Detects SQLite / D1 errors caused by `wishes.is_hidden` not yet being added
+ * to an existing live database.
+ */
+export function isMissingHiddenColumnError(err: unknown): boolean {
+  const parts: string[] = [];
+  if (err instanceof Error) {
+    parts.push(err.message);
+    const cause = (err as Error & { cause?: unknown }).cause;
+    if (cause instanceof Error) parts.push(cause.message);
+    else if (typeof cause === 'string') parts.push(cause);
+  } else {
+    parts.push(String(err ?? ''));
+  }
+  const combined = parts.join(' ').toLowerCase();
+  return combined.includes('no such column') && combined.includes('is_hidden');
+}
+
+/**
+ * Parses PATCH body for `/api/admin/wishes/:id`. Supports explicit `action`
+ * (`hide` / `restore` / `approve`) as well as `status` (`approved` / `pending` / `blocked` / `hidden`),
+ * preserving legacy empty-body default (`approved`).
+ */
+export function parseAdminWishPatchTarget(parsed: {
+  status?: unknown;
+  action?: unknown;
+}): WishStatus | null {
+  if (parsed.action !== undefined) {
+    if (parsed.action === 'hide') return 'hidden';
+    if (parsed.action === 'restore' || parsed.action === 'approve') return 'approved';
+    return null;
+  }
+  if (parsed.status !== undefined) {
+    return isValidStatus(parsed.status) ? parsed.status : null;
+  }
+  return 'approved';
+}
+
+export async function queryPublicWishes(
+  db: D1Database,
+  opts: { skinFilter: WishSkin | null; limit: number; offset: number },
+): Promise<{ rows: WishRow[]; total: number }> {
+  const { skinFilter, limit, offset } = opts;
+  const runWithFilter = async (whereSql: string) => {
+    if (skinFilter) {
+      const [rowsResult, totalRow] = await Promise.all([
+        db
+          .prepare(
+            `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
+             FROM wishes
+             WHERE skin = ? AND ${whereSql}
+             ORDER BY id DESC
+             LIMIT ? OFFSET ?`,
+          )
+          .bind(skinFilter, limit, offset)
+          .all<WishRow>(),
+        db
+          .prepare(`SELECT COUNT(*) AS total FROM wishes WHERE skin = ? AND ${whereSql}`)
+          .bind(skinFilter)
+          .first<{ total: number }>(),
+      ]);
+      return { rows: rowsResult.results ?? [], total: totalRow?.total ?? 0 };
+    }
+    const [rowsResult, totalRow] = await Promise.all([
+      db
+        .prepare(
+          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
+           FROM wishes
+           WHERE ${whereSql}
+           ORDER BY id DESC
+           LIMIT ? OFFSET ?`,
+        )
+        .bind(limit, offset)
+        .all<WishRow>(),
+      db
+        .prepare(`SELECT COUNT(*) AS total FROM wishes WHERE ${whereSql}`)
+        .first<{ total: number }>(),
+    ]);
+    return { rows: rowsResult.results ?? [], total: totalRow?.total ?? 0 };
+  };
+
+  try {
+    return await runWithFilter(PUBLIC_VISIBLE_SQL);
+  } catch (err) {
+    if (isMissingHiddenColumnError(err)) {
+      return runWithFilter(PUBLIC_APPROVED_SQL);
+    }
+    throw err;
+  }
+}
+
+export async function countPublicWishes(db: D1Database): Promise<number> {
+  try {
+    const row = await db
+      .prepare(`SELECT COUNT(*) AS wishes_count FROM wishes WHERE ${PUBLIC_VISIBLE_SQL}`)
+      .first<{ wishes_count: number }>();
+    return row?.wishes_count ?? 0;
+  } catch (err) {
+    if (isMissingHiddenColumnError(err)) {
+      const row = await db
+        .prepare(`SELECT COUNT(*) AS wishes_count FROM wishes WHERE ${PUBLIC_APPROVED_SQL}`)
+        .first<{ wishes_count: number }>();
+      return row?.wishes_count ?? 0;
+    }
+    throw err;
+  }
+}
+
+export async function incrementPublicWishLikes(
+  db: D1Database,
+  wishId: number,
+): Promise<{ id: number; likes: number } | null> {
+  try {
+    return await db
+      .prepare(
+        `UPDATE wishes SET likes = likes + 1 WHERE id = ? AND ${PUBLIC_VISIBLE_SQL} RETURNING id, likes`,
+      )
+      .bind(wishId)
+      .first<{ id: number; likes: number }>();
+  } catch (err) {
+    if (isMissingHiddenColumnError(err)) {
+      return db
+        .prepare(
+          `UPDATE wishes SET likes = likes + 1 WHERE id = ? AND ${PUBLIC_APPROVED_SQL} RETURNING id, likes`,
+        )
+        .bind(wishId)
+        .first<{ id: number; likes: number }>();
+    }
+    throw err;
+  }
+}
+
+interface AdminCountRow {
+  effective_status: string;
+  cnt: number;
+}
+
+export async function queryAdminWishes(
+  db: D1Database,
+  opts: { filterStatus: WishStatus; limit: number; offset: number },
+): Promise<{ rows: WishRow[]; counts: Record<WishStatus, number>; hiddenSupported: boolean }> {
+  const { filterStatus, limit, offset } = opts;
+
+  try {
+    const whereClause =
+      filterStatus === 'hidden'
+        ? 'COALESCE(is_hidden, 0) = 1'
+        : filterStatus === 'approved'
+          ? PUBLIC_VISIBLE_SQL
+          : filterStatus === 'pending'
+            ? "COALESCE(is_hidden, 0) = 0 AND status = 'pending'"
+            : "COALESCE(is_hidden, 0) = 0 AND status = 'blocked'";
+
+    const [rowsResult, countsResult] = await Promise.all([
+      db
+        .prepare(
+          `SELECT id, nickname, message, skin, is_capsule, likes, status, is_hidden, created_at
+           FROM wishes
+           WHERE ${whereClause}
+           ORDER BY id DESC
+           LIMIT ? OFFSET ?`,
+        )
+        .bind(limit, offset)
+        .all<WishRow>(),
+      db
+        .prepare(
+          `SELECT ${EFFECTIVE_STATUS_SQL} AS effective_status,
+                  COUNT(*) AS cnt
+           FROM wishes
+           GROUP BY effective_status`,
+        )
+        .all<AdminCountRow>(),
+    ]);
+
+    const counts: Record<WishStatus, number> = {
+      pending: 0,
+      approved: 0,
+      hidden: 0,
+      blocked: 0,
+    };
+    for (const row of countsResult.results ?? []) {
+      const key = normalizeEffectiveStatus(row.effective_status);
+      counts[key] += Number(row.cnt) || 0;
+    }
+
+    return {
+      rows: rowsResult.results ?? [],
+      counts,
+      hiddenSupported: true,
+    };
+  } catch (err) {
+    if (!isMissingHiddenColumnError(err)) {
+      throw err;
+    }
+
+    const countsResult = await db
+      .prepare(
+        `SELECT COALESCE(NULLIF(status, ''), 'approved') AS effective_status,
+                COUNT(*) AS cnt
+         FROM wishes
+         GROUP BY effective_status`,
+      )
+      .all<AdminCountRow>();
+
+    const counts: Record<WishStatus, number> = {
+      pending: 0,
+      approved: 0,
+      hidden: 0,
+      blocked: 0,
+    };
+    for (const row of countsResult.results ?? []) {
+      const key = normalizeEffectiveStatus(row.effective_status);
+      counts[key] += Number(row.cnt) || 0;
+    }
+
+    if (filterStatus === 'hidden') {
+      return { rows: [], counts, hiddenSupported: false };
+    }
+
+    const legacyWhereClause =
+      filterStatus === 'approved'
+        ? PUBLIC_APPROVED_SQL
+        : filterStatus === 'pending'
+          ? "status = 'pending'"
+          : "status = 'blocked'";
+
+    const rowsResult = await db
+      .prepare(
+        `SELECT id, nickname, message, skin, is_capsule, likes,
+                COALESCE(NULLIF(status, ''), 'approved') AS status,
+                0 AS is_hidden,
+                created_at
+         FROM wishes
+         WHERE ${legacyWhereClause}
+         ORDER BY id DESC
+         LIMIT ? OFFSET ?`,
+      )
+      .bind(limit, offset)
+      .all<WishRow>();
+
+    return {
+      rows: rowsResult.results ?? [],
+      counts,
+      hiddenSupported: false,
+    };
+  }
+}
+
+export async function updateAdminWishStatus(
+  db: D1Database,
+  wishId: number,
+  nextStatus: WishStatus,
+): Promise<
+  | { ok: true; id: number; status: WishStatus }
+  | { ok: false; code: 'NOT_FOUND' | 'MIGRATION_REQUIRED' }
+> {
+  if (nextStatus === 'hidden') {
+    try {
+      const updated = await db
+        .prepare('UPDATE wishes SET is_hidden = 1 WHERE id = ? RETURNING id')
+        .bind(wishId)
+        .first<{ id: number }>();
+      if (!updated) {
+        return { ok: false, code: 'NOT_FOUND' };
+      }
+      return { ok: true, id: updated.id, status: 'hidden' };
+    } catch (err) {
+      if (isMissingHiddenColumnError(err)) {
+        return { ok: false, code: 'MIGRATION_REQUIRED' };
+      }
+      throw err;
+    }
+  }
+
+  try {
+    const updated = await db
+      .prepare('UPDATE wishes SET status = ?, is_hidden = 0 WHERE id = ? RETURNING id, status')
+      .bind(nextStatus, wishId)
+      .first<{ id: number; status: WishStatus }>();
+    if (!updated) {
+      return { ok: false, code: 'NOT_FOUND' };
+    }
+    return { ok: true, id: updated.id, status: normalizeEffectiveStatus(updated.status) };
+  } catch (err) {
+    if (!isMissingHiddenColumnError(err)) {
+      throw err;
+    }
+    const updated = await db
+      .prepare('UPDATE wishes SET status = ? WHERE id = ? RETURNING id, status')
+      .bind(nextStatus, wishId)
+      .first<{ id: number; status: WishStatus }>();
+    if (!updated) {
+      return { ok: false, code: 'NOT_FOUND' };
+    }
+    return { ok: true, id: updated.id, status: normalizeEffectiveStatus(updated.status) };
+  }
+}
+
 

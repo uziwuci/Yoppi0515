@@ -1,8 +1,6 @@
 import {
   type Env,
-  type WishRow,
   type WishStatus,
-  PUBLIC_APPROVED_SQL,
   isAdminAuthenticated,
   isAnonymousNickname,
   isValidSkin,
@@ -10,12 +8,8 @@ import {
   jsonResponse,
   loadModerationSettings,
   normalizeEffectiveStatus,
+  queryAdminWishes,
 } from '../../../functions-lib/shared';
-
-interface CountRow {
-  effective_status: string;
-  cnt: number;
-}
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
@@ -43,47 +37,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 30;
     const offset = (page - 1) * limit;
 
-    const whereClause =
-      filterStatus === 'approved'
-        ? PUBLIC_APPROVED_SQL
-        : filterStatus === 'pending'
-          ? "status = 'pending'"
-          : "status = 'blocked'";
-
-    const [rowsResult, countsResult, settings] = await Promise.all([
-      env.DB.prepare(
-        `SELECT id, nickname, message, skin, is_capsule, likes, created_at,
-                COALESCE(NULLIF(status, ''), 'approved') AS status
-         FROM wishes
-         WHERE ${whereClause}
-         ORDER BY id DESC
-         LIMIT ? OFFSET ?`,
-      )
-        .bind(limit, offset)
-        .all<WishRow>(),
-      env.DB.prepare(
-        `SELECT COALESCE(NULLIF(status, ''), 'approved') AS effective_status,
-                COUNT(*) AS cnt
-         FROM wishes
-         GROUP BY effective_status`,
-      ).all<CountRow>(),
+    const [queryRes, settings] = await Promise.all([
+      queryAdminWishes(env.DB, { filterStatus, limit, offset }),
       loadModerationSettings(env.DB, env),
     ]);
 
-    const counts: Record<WishStatus, number> = {
-      pending: 0,
-      approved: 0,
-      blocked: 0,
-    };
-    for (const row of countsResult.results ?? []) {
-      const key = normalizeEffectiveStatus(row.effective_status);
-      counts[key] += Number(row.cnt) || 0;
-    }
-
+    const { rows, counts, hiddenSupported } = queryRes;
     const total = counts[filterStatus];
     // Admin review intentionally returns full raw message (even for time capsules)
-    // so reviewers can inspect content before approving.
-    const wishes = (rowsResult.results ?? []).map((row) => {
+    // so reviewers can inspect content before approving or restoring.
+    const wishes = rows.map((row) => {
       const isAnonymous = isAnonymousNickname(row.nickname);
       return {
         id: row.id,
@@ -94,7 +57,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         skin: isValidSkin(row.skin) ? row.skin : 'fluctus',
         is_capsule: row.is_capsule === 1,
         likes: row.likes,
-        status: normalizeEffectiveStatus(row.status),
+        status: normalizeEffectiveStatus(row.status, row.is_hidden),
         created_at: row.created_at,
       };
     });
@@ -108,6 +71,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       limit,
       has_more: offset + wishes.length < total,
       moderation_required: settings.require_moderation,
+      hidden_ready: hiddenSupported,
     });
   } catch {
     return jsonResponse({ ok: false, error: 'Failed to load wishes for moderation.' }, 500);

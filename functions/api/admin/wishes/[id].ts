@@ -3,8 +3,9 @@ import {
   type WishStatus,
   checkOrigin,
   isAdminAuthenticated,
-  isValidStatus,
   jsonResponse,
+  parseAdminWishPatchTarget,
+  updateAdminWishStatus,
 } from '../../../../functions-lib/shared';
 
 function parseWishId(raw: unknown): number | null {
@@ -40,33 +41,37 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   try {
     const text = await request.text();
     if (text.trim().length > 0) {
-      const parsed = JSON.parse(text) as { status?: unknown };
-      if (parsed.status !== undefined) {
-        if (!isValidStatus(parsed.status)) {
-          return jsonResponse({ ok: false, error: 'Invalid status value.' }, 400);
-        }
-        nextStatus = parsed.status;
+      const parsed = JSON.parse(text) as { status?: unknown; action?: unknown };
+      const target = parseAdminWishPatchTarget(parsed);
+      if (target === null) {
+        return jsonResponse({ ok: false, error: 'Invalid status or action value.' }, 400);
       }
+      nextStatus = target;
     }
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400);
   }
 
   try {
-    const updated = await env.DB.prepare(
-      'UPDATE wishes SET status = ? WHERE id = ? RETURNING id, status',
-    )
-      .bind(nextStatus, wishId)
-      .first<{ id: number; status: WishStatus }>();
-
-    if (!updated) {
+    const result = await updateAdminWishStatus(env.DB, wishId, nextStatus);
+    if (!result.ok) {
+      if (result.code === 'MIGRATION_REQUIRED') {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'MIGRATION_REQUIRED',
+            error: '请先在 Cloudflare D1 控制台为 wishes 表执行 is_hidden 字段迁移 SQL 后再使用隐藏功能。',
+          },
+          503,
+        );
+      }
       return jsonResponse({ ok: false, error: 'Wish not found.' }, 404);
     }
 
     return jsonResponse({
       ok: true,
-      id: updated.id,
-      status: updated.status,
+      id: result.id,
+      status: result.status,
     });
   } catch {
     return jsonResponse({ ok: false, error: 'Failed to update wish status.' }, 500);

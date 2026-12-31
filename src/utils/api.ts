@@ -447,14 +447,33 @@ export async function fetchAdminWishes(params: {
   return fetchAdminJson(`/api/admin/wishes?${qs.toString()}`);
 }
 
-export async function approveAdminWish(
+export async function updateAdminWishStatus(
   id: number,
+  status: import('../types').WishStatus,
 ): Promise<{ ok: boolean; id: number; status: import('../types').WishStatus }> {
   return fetchAdminJson(`/api/admin/wishes/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'approved' }),
+    body: JSON.stringify({ status }),
   });
+}
+
+export async function approveAdminWish(
+  id: number,
+): Promise<{ ok: boolean; id: number; status: import('../types').WishStatus }> {
+  return updateAdminWishStatus(id, 'approved');
+}
+
+export async function hideAdminWish(
+  id: number,
+): Promise<{ ok: boolean; id: number; status: import('../types').WishStatus }> {
+  return updateAdminWishStatus(id, 'hidden');
+}
+
+export async function restoreAdminWish(
+  id: number,
+): Promise<{ ok: boolean; id: number; status: import('../types').WishStatus }> {
+  return updateAdminWishStatus(id, 'approved');
 }
 
 export async function deleteAdminWish(

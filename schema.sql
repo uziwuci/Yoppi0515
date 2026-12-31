@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS wishes (
   is_capsule INTEGER NOT NULL DEFAULT 0 CHECK (is_capsule IN (0, 1)),
   likes INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'pending', 'blocked')),
+  is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1)),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
@@ -26,6 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_created_at ON wishes (id DESC);
 CREATE INDEX IF NOT EXISTS idx_wishes_skin_id ON wishes (skin, id DESC);
 CREATE INDEX IF NOT EXISTS idx_wishes_status_id ON wishes (status, id DESC);
 CREATE INDEX IF NOT EXISTS idx_wishes_status_skin_id ON wishes (status, skin, id DESC);
+CREATE INDEX IF NOT EXISTS idx_wishes_hidden_status_id ON wishes (is_hidden, status, id DESC);
 
 -- 3. 基础频率限制计数表（仅存储哈希化 IP 与窗口计数，不含明文 IP）
 CREATE TABLE IF NOT EXISTS rate_limits (

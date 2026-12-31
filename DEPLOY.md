@@ -99,6 +99,10 @@ ALTER TABLE wishes ADD COLUMN status TEXT NOT NULL DEFAULT 'approved' CHECK (sta
 CREATE INDEX IF NOT EXISTS idx_wishes_status_id ON wishes (status, id DESC);
 CREATE INDEX IF NOT EXISTS idx_wishes_status_skin_id ON wishes (status, skin, id DESC);
 
+-- 隐藏/恢复公开功能增量迁移（不重建表，不破坏现有数据）
+ALTER TABLE wishes ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1));
+CREATE INDEX IF NOT EXISTS idx_wishes_hidden_status_id ON wishes (is_hidden, status, id DESC);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
@@ -124,7 +128,7 @@ CREATE TABLE IF NOT EXISTS visit_daily_stats (
 | `BLOCKED_WORDS` | 初始默认逗号分隔屏蔽词列表（可含中/日/英文；后端会自动清洗空格、零宽字符、全角及标点后匹配） |
 
 配置完成后访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可：
-- 按「待审核 / 已公开 / 已拦截」筛选并一键通过或彻底删除。
+- 按「待审核 / 已公开 / 已隐藏 / 已拦截」筛选，支持一键隐藏、恢复公开、通过审核或二次确认彻底删除。
 - 在「访问数据」标签页查看轻量按日统计（今日与累计 PV/UV、国家/地区分布、流量来源及最近 14 天趋势；按 JST 聚合、过滤常见爬虫、不存原始 IP）。
 - 在「规则设置」标签页实时管理审核模式、违禁词处理方式（前台报错拒收 / 静默进已拦截 / 静默丢弃不入库）及屏蔽词增删（支持中/英文逗号批量导入）。保存后持久化写入 D1 `app_settings` 并立即生效，**优先级高于环境变量** `REQUIRE_MODERATION` / `BLOCKED_WORDS`（无需修改环境变量或重新部署）。
 

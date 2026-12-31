@@ -1,8 +1,8 @@
 import {
   type Env,
-  PUBLIC_APPROVED_SQL,
   checkOrigin,
   checkRateLimit,
+  incrementPublicWishLikes,
   jsonResponse,
 } from '../../../../functions-lib/shared';
 
@@ -34,11 +34,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   try {
-    const updated = await env.DB.prepare(
-      `UPDATE wishes SET likes = likes + 1 WHERE id = ? AND ${PUBLIC_APPROVED_SQL} RETURNING id, likes`,
-    )
-      .bind(wishId)
-      .first<{ id: number; likes: number }>();
+    const updated = await incrementPublicWishLikes(env.DB, wishId);
 
     if (!updated) {
       return jsonResponse({ ok: false, error: 'Wish not found.' }, 404);

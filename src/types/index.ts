@@ -4,7 +4,7 @@ export type Lang = 'ja' | 'zh';
 
 export type WishSkin = 'fluctus' | 'valigia' | 'page' | 'live';
 
-export type WishStatus = 'approved' | 'pending' | 'blocked';
+export type WishStatus = 'approved' | 'pending' | 'blocked' | 'hidden';
 
 export interface WishItem {
   id: number;
@@ -79,6 +79,7 @@ export interface AdminWishItem {
 export interface AdminCounts {
   pending: number;
   approved: number;
+  hidden: number;
   blocked: number;
 }
 
@@ -139,6 +140,7 @@ export interface AdminWishesResponse {
   limit: number;
   has_more: boolean;
   moderation_required: boolean;
+  hidden_ready?: boolean;
 }
 
 export interface CountdownParts {
