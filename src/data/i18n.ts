@@ -181,6 +181,9 @@ export interface Dictionary {
   cardCloseBtn: string;
   cardSealedNotice: string;
   footerDisclaimer: string;
+  footerGuideLink: string;
+  disclaimerModalTitle: string;
+  disclaimerSections: DisclaimerSection[];
   footerPreviewLink: string;
   footerLocalBadge: string;
   footerLocalHint: string;
@@ -189,6 +192,11 @@ export interface Dictionary {
   soundPlayAria: string;
   soundPauseAria: string;
   closeAria: string;
+}
+
+export interface DisclaimerSection {
+  heading: string;
+  body: string;
 }
 
 export const COPY: Record<Lang, Dictionary> = {
@@ -301,6 +309,26 @@ export const COPY: Record<Lang, Dictionary> = {
     cardCloseBtn: '閉じる',
     cardSealedNotice: 'このタイムカプセルは05.15まで非公開です。あなたの送信直後のプレビューには控えとして本文が表示されます。',
     footerDisclaimer: '本サイトは個人による非公式ファンサイトです。関係者各位とは一切関係ございません。',
+    footerGuideLink: '免責事項・ご利用案内',
+    disclaimerModalTitle: '免責事項・ご利用案内',
+    disclaimerSections: [
+      {
+        heading: '1. 非公式・非営利について',
+        body: '当サイトは、青山吉能さんの2027年のお誕生日をお祝いするために個人ファンが制作・運営している非公式・非営利のファンサイトです。青山吉能さんご本人、所属事務所、レコード会社、その他関係各所とは一切関係ございません。当サイトに関するお問い合わせを公式窓口や関係各所へ行うことはお控えください。',
+      },
+      {
+        heading: '2. 著作権・外部コンテンツについて',
+        body: '当サイトに掲載している楽曲情報やジャケット画像の一部は、Apple iTunes API 等の公式サービスを通じて取得・リンクしており、著作権・肖像権等の権利を侵害する意図は一切ございません。掲載されている名称・楽曲・画像等の権利はすべて各権利所有者に帰属します。権利者様・関係各所より修正や削除のご要請があった場合は、確認次第速やかに対応いたします。',
+      },
+      {
+        heading: '3. お祝いメッセージの投稿について',
+        body: '皆さまが安心して楽しくお祝いできる場を守るため、青山吉能さんご本人・関係各所・第三者に対する誹謗中傷、攻撃的な表現、個人情報、スパム・宣伝行為、その他公序良俗に反する投稿は固くお断りいたします。該当する投稿が見受けられた場合は、予告なく非公開または削除することがございますのであらかじめご了承ください。',
+      },
+      {
+        heading: '4. プライバシー・免責事項',
+        body: '当サイトは会員登録不要・匿名でご利用いただけます。サイト運営およびスパム対策のため、個人を特定しない範囲でアクセス傾向等を処理しておりますが、第三者への提供や営利利用は一切行いません。また、個人の趣味の範囲で運営しているため、情報の完全性や継続的な稼働を保証するものではなく、当サイトや外部リンクのご利用により生じたトラブル等について運営者は一切の責任を負いかねます。',
+      },
+    ],
     footerPreviewLink: '05.15 零時演出プレビュー',
     footerLocalBadge: 'Local Preview',
     footerLocalHint: 'ローカルデモ保存で動作中',
@@ -419,6 +447,26 @@ export const COPY: Record<Lang, Dictionary> = {
     cardCloseBtn: '关闭',
     cardSealedNotice: '该条时间胶囊在墙上将保持封存状态至 05.15 零点；你当前的纪念卡预览已保留完整正文以便留念。',
     footerDisclaimer: '本站为粉丝个人制作的非官方应援站，与官方及所属事务所无关。',
+    footerGuideLink: '免责声明与使用说明',
+    disclaimerModalTitle: '免责声明与使用说明',
+    disclaimerSections: [
+      {
+        heading: '1. 非官方与非营利声明',
+        body: '本站是由个人粉丝为庆祝青山吉能 2027 年生日而制作并运营的非官方、非营利应援网站，与青山吉能本人、所属事务所、唱片公司及其他相关官方机构均无任何关联。请勿就本站相关事宜向官方渠道或相关机构进行咨询。',
+      },
+      {
+        heading: '2. 版权与外部内容说明',
+        body: '本站展示的部分音乐曲目与专辑封面通过 Apple iTunes API 等官方服务动态获取或提供外链跳转，无任何侵犯著作权或肖像权之意图。所有涉及的名称、音乐作品及视觉素材的权利均归各自原权利人所有。如权利方或相关机构提出修改或移除要求，站长将在确认后第一时间配合处理。',
+      },
+      {
+        heading: '3. 祝福留言约定',
+        body: '为共同守护温暖、安心的庆生氛围，严禁发布任何针对青山吉能本人、相关人士或第三方的诽谤中伤、恶意攻击、泄露个人隐私、垃圾广告以及违反公序良俗的内容。如发现上述违规投稿，站长可能会在不事先通知的情况下予以隐藏或删除，敬请理解。',
+      },
+      {
+        heading: '4. 隐私与免责说明',
+        body: '本站无需注册，支持匿名使用。为维护站点正常运行及防范恶意刷屏，仅在不识别个人身份的前提下处理基础访问统计数据，绝不用于商业用途或向第三方提供。本站系个人基于兴趣维护，不保证服务或第三方接口永不中断，因使用本站或外部链接产生的任何问题与损失，站长概不负责。',
+      },
+    ],
     footerPreviewLink: '预览 05.15 零点彩蛋',
     footerLocalBadge: 'Local Preview',
     footerLocalHint: '当前运行于本地演示数据模式',

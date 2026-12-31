@@ -89,6 +89,7 @@
   --font-countdown: "CountdownSerif", "Shippori Mincho", serif;
   --font-sans: var(--font-serif);
   --font-user-body: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  --font-system-prose: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Default Theme: Fluctus (2nd Album TECI-1839) — Clear sky porcelain, blush-pink frame, aqua light */
@@ -230,6 +231,11 @@ html[data-theme="valigia"] .themed-canvas-surface {
 
 .wish-body-text {
   font-family: var(--font-user-body);
+  font-feature-settings: "palt" 1;
+}
+
+.font-system-prose {
+  font-family: var(--font-system-prose);
   font-feature-settings: "palt" 1;
 }
 
