@@ -3,17 +3,17 @@ import {
   ArrowLeft,
   BarChart3,
   Check,
+  ChevronRight,
   EyeOff,
   Loader2,
   Lock,
   LogOut,
-  Plus,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
-  X,
 } from 'lucide-react';
 import type {
   AdminAnalyticsResponse,
@@ -38,6 +38,7 @@ import {
 } from '../utils/api';
 import { isWishAnonymous, resolveWishAuthor } from '../data/i18n';
 import { formatJstDateTime, formatWishNumber } from '../utils/time';
+import { AdminBlockedWordsModal } from './AdminBlockedWordsModal';
 
 type AdminTab = WishStatus | 'analytics' | 'settings';
 
@@ -186,7 +187,7 @@ export default function AdminPage() {
   const [loadingSettings, setLoadingSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
-  const [wordInput, setWordInput] = useState('');
+  const [wordBankOpen, setWordBankOpen] = useState(false);
 
   const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
   const [analyticsLoaded, setAnalyticsLoaded] = useState(false);
@@ -385,13 +386,14 @@ export default function AdminPage() {
     setAnalytics(null);
     setAnalyticsLoaded(false);
     setAnalyticsError(null);
-    setWordInput('');
+    setWordBankOpen(false);
     setAuthError(null);
   };
 
   const handleSelectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     setConfirmDeleteId(null);
+    setWordBankOpen(false);
     if (tab === 'analytics') {
       void loadAnalytics();
     } else if (tab === 'settings') {
@@ -456,10 +458,9 @@ export default function AdminPage() {
     void persistSettings({ blocked_action: nextAction }, `违禁词处理已设为「${label}」`);
   };
 
-  const handleAddWords = async (e: FormEvent) => {
-    e.preventDefault();
-    if (savingSettings) return;
-    const rawTokens = wordInput.split(/[,，\n]/);
+  const handleAddWords = async (rawInput: string): Promise<boolean> => {
+    if (savingSettings) return false;
+    const rawTokens = rawInput.split(/[,，\n]/);
     const existingKeys = new Set(settings.blocked_words.map((w) => normalizeWordKey(w)));
     const additions: string[] = [];
     let skippedTooLong = 0;
@@ -480,16 +481,16 @@ export default function AdminPage() {
     if (additions.length === 0) {
       setSettingsError(
         skippedTooLong > 0
-          ? `单个屏蔽词请勿超过 ${MAX_BLOCKED_WORD_LENGTH} 字。`
+          ? `单个违禁词请勿超过 ${MAX_BLOCKED_WORD_LENGTH} 字。`
           : '未发现可添加的新词（可能为空、纯标点或已存在）。',
       );
-      return;
+      return false;
     }
 
     const nextList = [...settings.blocked_words, ...additions];
     if (nextList.length > MAX_BLOCKED_WORDS) {
-      setSettingsError(`屏蔽词数量上限为 ${MAX_BLOCKED_WORDS} 个，请先精简后再添加。`);
-      return;
+      setSettingsError(`违禁词数量上限为 ${MAX_BLOCKED_WORDS} 个，请先精简后再添加。`);
+      return false;
     }
 
     setSavingSettings(true);
@@ -499,11 +500,12 @@ export default function AdminPage() {
       setSettings(res.settings);
       setModerationRequired(res.settings.require_moderation);
       setSettingsLoaded(true);
-      setWordInput('');
-      flashNotice(`已添加 ${additions.length} 个屏蔽词`);
+      flashNotice(`已添加 ${additions.length} 个违禁词`);
+      return true;
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
+        setWordBankOpen(false);
         setWishes([]);
         setSettingsLoaded(false);
         setAnalyticsLoaded(false);
@@ -512,6 +514,63 @@ export default function AdminPage() {
       } else {
         setSettingsError(mapAdminError(err));
       }
+      return false;
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleEditWord = async (oldWord: string, nextRaw: string): Promise<boolean> => {
+    if (savingSettings) return false;
+    const trimmed = nextRaw.trim();
+    if (!trimmed) {
+      setSettingsError('违禁词不能为空。');
+      return false;
+    }
+    if (Array.from(trimmed).length > MAX_BLOCKED_WORD_LENGTH) {
+      setSettingsError(`单个违禁词请勿超过 ${MAX_BLOCKED_WORD_LENGTH} 字。`);
+      return false;
+    }
+    const nextKey = normalizeWordKey(trimmed);
+    if (!nextKey) {
+      setSettingsError('违禁词不能仅为标点或空白字符。');
+      return false;
+    }
+    if (trimmed === oldWord) {
+      setSettingsError(null);
+      return true;
+    }
+    const otherKeys = new Set(
+      settings.blocked_words.filter((item) => item !== oldWord).map((item) => normalizeWordKey(item)),
+    );
+    if (otherKeys.has(nextKey)) {
+      setSettingsError('词库中已存在相同或等价词条。');
+      return false;
+    }
+
+    const nextList = settings.blocked_words.map((item) => (item === oldWord ? trimmed : item));
+    setSavingSettings(true);
+    setSettingsError(null);
+    try {
+      const res = await updateAdminSettings({ blocked_words: nextList });
+      setSettings(res.settings);
+      setModerationRequired(res.settings.require_moderation);
+      setSettingsLoaded(true);
+      flashNotice('已更新 1 个违禁词');
+      return true;
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWordBankOpen(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setSettingsError(mapAdminError(err));
+      }
+      return false;
     } finally {
       setSavingSettings(false);
     }
@@ -520,8 +579,17 @@ export default function AdminPage() {
   const handleRemoveWord = (targetWord: string) => {
     if (savingSettings) return;
     const nextList = settings.blocked_words.filter((item) => item !== targetWord);
-    void persistSettings({ blocked_words: nextList }, `已移除「${targetWord}」`);
+    void persistSettings({ blocked_words: nextList }, '已移除 1 个违禁词');
   };
+
+  const clearSettingsError = useCallback(() => {
+    setSettingsError(null);
+  }, []);
+
+  const handleCloseWordBank = useCallback(() => {
+    setSettingsError(null);
+    setWordBankOpen(false);
+  }, []);
 
   const handleApprove = async (item: AdminWishItem) => {
     if (busyId !== null) return;
@@ -1254,78 +1322,49 @@ export default function AdminPage() {
                   </div>
                 </section>
 
-                {/* 3. Blocked Words Manager Card */}
-                <section className="rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-editorial-serif text-[16px] font-medium tracking-[0.04em] text-[#0F2638]">
-                      屏蔽词管理
-                    </h2>
-                    <span className="font-editorial-num rounded-full border border-[#147FA8]/18 bg-[#EEF7FA] px-2.5 py-0.5 text-[11px] text-[#48697B]">
-                      {settings.blocked_words.length} 个
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-[#6A8E9E]">
-                    自动统一全半角与大小写，并忽略空格、零宽字符及标点后校验昵称与正文。支持单条添加或用中/英文逗号批量导入。
-                  </p>
+                {/* 3. Blocked Words Bank Entry Card (zero word text rendered on main page) */}
+                <section className="font-system-prose rounded-[8px] border border-[#147FA8]/18 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)] sm:p-5">
+                  <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#147FA8]/20 bg-[#EEF7FA] text-[#147FA8]">
+                          <ShieldAlert className="h-4 w-4" strokeWidth={1.5} />
+                        </span>
+                        <h2 className="text-[15.5px] font-medium tracking-[0.03em] text-[#0F2638]">
+                          违禁词库管理
+                        </h2>
+                        <span
+                          className={`font-editorial-num rounded-full border px-2.5 py-0.5 text-[11px] ${
+                            settings.blocked_words.length > 0
+                              ? 'border-[#147FA8]/25 bg-[#EEF7FA] text-[#147FA8]'
+                              : 'border-[#147FA8]/18 bg-[#F9FCFD] text-[#6A8E9E]'
+                          }`}
+                        >
+                          {settings.blocked_words.length > 0
+                            ? `已启用 · ${settings.blocked_words.length} 条`
+                            : '暂未配置 · 0 条'}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[11.5px] leading-relaxed text-[#6A8E9E]">
+                        词条内容默认隐藏，点击进入独立窗口查看、新增、修改或删除。
+                      </p>
+                    </div>
 
-                  <form
-                    onSubmit={(e) => {
-                      void handleAddWords(e);
-                    }}
-                    className="mt-3.5 flex gap-2"
-                  >
-                    <input
-                      id="admin-blocked-word-input"
-                      type="text"
-                      value={wordInput}
-                      onChange={(e) => {
-                        setWordInput(e.target.value);
-                        setSettingsError(null);
-                      }}
-                      disabled={savingSettings}
-                      placeholder="输入单个词，或用中/英文逗号批量导入"
-                      className="min-h-[44px] min-w-0 flex-1 rounded-[6px] border border-[#147FA8]/24 bg-[#F9FCFD] px-3 text-[13.5px] text-[#0F2638] placeholder:text-[#8CA3AE] focus:border-[#147FA8] focus:outline-none disabled:opacity-60"
-                    />
                     <button
-                      id="admin-add-word-btn"
-                      type="submit"
-                      disabled={savingSettings || !wordInput.trim()}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-[6px] bg-[#0F2638] px-4 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      id="admin-open-wordbank-btn"
+                      type="button"
+                      onClick={() => {
+                        setSettingsError(null);
+                        setWordBankOpen(true);
+                        if (!settingsLoaded && !loadingSettings) {
+                          void loadSettings();
+                        }
+                      }}
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#147FA8]/28 bg-[#F4FAFC] px-5 text-[12.5px] font-medium text-[#0F2638] transition-colors hover:border-[#147FA8] hover:bg-[#EAF6FB] hover:text-[#147FA8]"
                     >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      <span>添加</span>
+                      <span>进入管理</span>
+                      <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     </button>
-                  </form>
-
-                  <div className="mt-4">
-                    <p className="mb-2 text-[11.5px] text-[#6A8E9E]">
-                      已生效屏蔽词（{settings.blocked_words.length} 个）
-                    </p>
-                    {settings.blocked_words.length === 0 ? (
-                      <div className="rounded-[6px] border border-dashed border-[#147FA8]/22 bg-[#F9FCFD] px-4 py-6 text-center text-[12.5px] text-[#6A8E9E]">
-                        暂未配置屏蔽词
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {settings.blocked_words.map((word) => (
-                          <span
-                            key={word}
-                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#147FA8]/22 bg-[#F4FAFC] py-1 pr-1.5 pl-3 text-[12.5px] text-[#0F2638]"
-                          >
-                            <span className="truncate">{word}</span>
-                            <button
-                              type="button"
-                              disabled={savingSettings}
-                              onClick={() => handleRemoveWord(word)}
-                              aria-label={`删除屏蔽词 ${word}`}
-                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#6A8E9E] transition-colors hover:bg-[#FDF1F3] hover:text-[#9E4553] disabled:opacity-50"
-                            >
-                              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </section>
               </>
@@ -1566,6 +1605,19 @@ export default function AdminPage() {
           </a>
         </div>
       </main>
+
+      <AdminBlockedWordsModal
+        open={wordBankOpen}
+        words={settings.blocked_words}
+        loading={loadingSettings}
+        saving={savingSettings}
+        error={settingsError}
+        onClearError={clearSettingsError}
+        onClose={handleCloseWordBank}
+        onAddWords={handleAddWords}
+        onEditWord={handleEditWord}
+        onRemoveWord={handleRemoveWord}
+      />
     </div>
   );
 }
