@@ -192,4 +192,50 @@ describe('isAutomatedVisit — prefetch/preview headers and origin checks', () =
     });
     assert.equal(isAutomatedVisit(req), true);
   });
+
+  it('allows proxied POST to pages.dev with Origin https://yoppi0515.eu.cc', () => {
+    const req = makeVisitRequest(
+      {
+        'User-Agent': IPHONE_SAFARI_UA,
+        Origin: 'https://yoppi0515.eu.cc',
+      },
+      'POST',
+      'https://yoppi0515.pages.dev/api/visit',
+    );
+    assert.equal(isAutomatedVisit(req), false);
+  });
+
+  it('allows proxied POST to pages.dev with Referer https://yoppi0515.eu.cc/ when Origin is absent', () => {
+    const req = makeVisitRequest(
+      {
+        'User-Agent': IPHONE_SAFARI_UA,
+        Referer: 'https://yoppi0515.eu.cc/',
+      },
+      'POST',
+      'https://yoppi0515.pages.dev/api/visit',
+    );
+    assert.equal(isAutomatedVisit(req), false);
+  });
+
+  it('still blocks http://yoppi0515.eu.cc and https://evil.example on proxied POST', () => {
+    const httpReq = makeVisitRequest(
+      {
+        'User-Agent': IPHONE_SAFARI_UA,
+        Origin: 'http://yoppi0515.eu.cc',
+      },
+      'POST',
+      'https://yoppi0515.pages.dev/api/visit',
+    );
+    assert.equal(isAutomatedVisit(httpReq), true);
+
+    const evilReq = makeVisitRequest(
+      {
+        'User-Agent': IPHONE_SAFARI_UA,
+        Origin: 'https://evil.example',
+      },
+      'POST',
+      'https://yoppi0515.pages.dev/api/visit',
+    );
+    assert.equal(isAutomatedVisit(evilReq), true);
+  });
 });

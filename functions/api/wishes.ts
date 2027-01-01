@@ -74,7 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'Cross-origin request rejected.' }, 403);
   }
 
-  const allowed = await checkRateLimit(env.DB, request, 'wish_create', 6, 600);
+  const allowed = await checkRateLimit(env.DB, request, 'wish_create', 6, 600, env);
   if (!allowed) {
     return jsonResponse(
       { ok: false, error: 'Submission rate limit reached. Please wait a moment.' },

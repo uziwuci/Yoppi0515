@@ -126,6 +126,7 @@ CREATE TABLE IF NOT EXISTS visit_daily_stats (
 | `ADMIN_PASSWORD` | 审核后台 `/admin` 登录密码（仅存环境变量，建议设为 Secret 类型，强密码） |
 | `REQUIRE_MODERATION` | 初始默认值：`true`（先审后发）或 `false`（未命中屏蔽词直接公开） |
 | `BLOCKED_WORDS` | 初始默认逗号分隔屏蔽词列表（可含中/日/英文；后端会自动清洗空格、零宽字符、全角及标点后匹配） |
+| `PROXY_SECRET` | 反向代理（如 Caddy）透传 `X-Proxy-Secret` 与 `X-Origin-Client-IP` 时的共享密钥（仅在 Cloudflare Pages 后台设为加密 Secret，**严禁写入 `wrangler.toml`**） |
 
 配置完成后访问 `/admin`（手机竖屏直用，不在首页导航暴露入口）即可：
 - 按「待审核 / 已公开 / 已隐藏 / 已拦截」筛选，支持一键隐藏、恢复公开、通过审核或二次确认彻底删除。

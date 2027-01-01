@@ -3,6 +3,7 @@ export interface Env {
   BLOCKED_WORDS?: string;
   REQUIRE_MODERATION?: string;
   ADMIN_PASSWORD?: string;
+  PROXY_SECRET?: string;
 }
 
 export const BIRTHDAY_ISO = '2027-05-15T00:00:00+09:00';
@@ -357,16 +358,43 @@ export function unicodeLength(str: string): number {
   return Array.from(str).length;
 }
 
-export function checkOrigin(request: Request): boolean {
-  const origin = request.headers.get('Origin');
-  if (!origin) return true;
+export const ALLOWED_SITE_ORIGINS = new Set([
+  'https://yoppi0515.eu.cc',
+  'https://yoppi0515.pages.dev',
+]);
+
+export function isAllowedOriginUrl(
+  candidate: string | null | undefined,
+  requestUrl: string,
+): boolean {
+  if (!candidate) return false;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'null') return false;
   try {
-    const originUrl = new URL(origin);
-    const requestUrl = new URL(request.url);
-    return originUrl.host === requestUrl.host;
+    const candidateOrigin = new URL(trimmed).origin;
+    const requestOrigin = new URL(requestUrl).origin;
+    return candidateOrigin === requestOrigin || ALLOWED_SITE_ORIGINS.has(candidateOrigin);
   } catch {
     return false;
   }
+}
+
+export function getAllowedCorsOrigin(request: Request): string | null {
+  const origin = request.headers.get('Origin')?.trim();
+  if (!origin || !isAllowedOriginUrl(origin, request.url)) {
+    return null;
+  }
+  try {
+    return new URL(origin).origin;
+  } catch {
+    return null;
+  }
+}
+
+export function checkOrigin(request: Request): boolean {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  return isAllowedOriginUrl(origin, request.url);
 }
 
 async function hashClientKey(raw: string): Promise<string> {
@@ -495,9 +523,119 @@ export function buildAdminCookieHeader(
   request: Request,
   maxAgeSec: number,
 ): string {
-  const isHttps = request.url.startsWith('https://');
+  const forwardedProto = request.headers.get('X-Forwarded-Proto')?.split(',')[0]?.trim().toLowerCase();
+  const isHttps = request.url.startsWith('https://') || forwardedProto === 'https';
   const secureFlag = isHttps ? '; Secure' : '';
   return `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${secureFlag}`;
+}
+
+function isValidIpv4(value: string): boolean {
+  const parts = value.split('.');
+  if (parts.length !== 4) return false;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return false;
+    const num = Number.parseInt(part, 10);
+    if (num < 0 || num > 255) return false;
+  }
+  return true;
+}
+
+function isValidIpv6(value: string): boolean {
+  if (!value.includes(':') || value.length > 45) return false;
+  if (!/^[0-9a-fA-F:.]+$/.test(value)) return false;
+  const doubleColonParts = value.split('::');
+  if (doubleColonParts.length > 2) return false;
+  if (value.includes('::')) {
+    return value.length >= 2;
+  }
+  const segments = value.split(':');
+  return segments.length >= 3 && segments.length <= 8;
+}
+
+/**
+ * Extracts and strictly validates a single IPv4/IPv6 literal (stripping optional port or
+ * comma-separated forwarding chain), preventing URL/path injection into upstream lookups.
+ */
+export function sanitizeClientIp(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  const first = raw.split(',')[0]?.trim();
+  if (!first) return null;
+
+  let candidate = first;
+  if (candidate.startsWith('[')) {
+    const closeIdx = candidate.indexOf(']');
+    if (closeIdx === -1) return null;
+    candidate = candidate.slice(1, closeIdx);
+  } else {
+    const ipv4Port = candidate.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/);
+    if (ipv4Port) {
+      candidate = ipv4Port[1];
+    }
+  }
+
+  if (isValidIpv4(candidate)) return candidate;
+  if (isValidIpv6(candidate)) return candidate.toLowerCase();
+  return null;
+}
+
+export function isPublicClientIp(ip: string): boolean {
+  if (!ip || ip === 'unknown') return false;
+  if (isValidIpv4(ip)) {
+    const [a, b] = ip.split('.').map((n) => Number.parseInt(n, 10));
+    if (a === 0 || a === 10 || a === 127) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;
+    return true;
+  }
+  const lower = ip.toLowerCase();
+  if (lower === '::' || lower === '::1') return false;
+  if (lower.startsWith('fe80:')) return false;
+  if (lower.startsWith('fc') || lower.startsWith('fd')) return false;
+  return isValidIpv6(lower);
+}
+
+/**
+ * Trusts `X-Origin-Client-IP` ONLY when `X-Proxy-Secret` matches `env.PROXY_SECRET`
+ * using constant-time comparison; otherwise falls back to `CF-Connecting-IP` / `X-Forwarded-For`.
+ */
+export async function getClientIpInfo(
+  request: Request,
+  env?: Pick<Env, 'PROXY_SECRET'>,
+): Promise<{ ip: string; fromTrustedProxy: boolean }> {
+  const expectedSecret = env?.PROXY_SECRET?.trim() ?? '';
+  const providedSecret = request.headers.get('X-Proxy-Secret')?.trim() ?? '';
+
+  if (
+    expectedSecret.length > 0 &&
+    providedSecret.length > 0 &&
+    (await timingSafePasswordEquals(providedSecret, expectedSecret))
+  ) {
+    const proxyIp = sanitizeClientIp(request.headers.get('X-Origin-Client-IP'));
+    if (proxyIp) {
+      return { ip: proxyIp, fromTrustedProxy: true };
+    }
+  }
+
+  const cfIp = sanitizeClientIp(request.headers.get('CF-Connecting-IP'));
+  if (cfIp) {
+    return { ip: cfIp, fromTrustedProxy: false };
+  }
+
+  const xffIp = sanitizeClientIp(request.headers.get('X-Forwarded-For'));
+  if (xffIp) {
+    return { ip: xffIp, fromTrustedProxy: false };
+  }
+
+  return { ip: 'unknown', fromTrustedProxy: false };
+}
+
+export async function getClientIp(
+  request: Request,
+  env?: Pick<Env, 'PROXY_SECRET'>,
+): Promise<string> {
+  return (await getClientIpInfo(request, env)).ip;
 }
 
 /**
@@ -511,12 +649,10 @@ export async function checkRateLimit(
   action: string,
   limit: number,
   windowSeconds: number,
+  env?: Pick<Env, 'PROXY_SECRET'>,
 ): Promise<boolean> {
   try {
-    const ip =
-      request.headers.get('CF-Connecting-IP') ??
-      request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ??
-      'unknown';
+    const ip = await getClientIp(request, env);
     const nowSec = Math.floor(Date.now() / 1000);
     const windowStart = Math.floor(nowSec / windowSeconds) * windowSeconds;
     const ipHash = await hashClientKey(`${action}:${ip}`);
@@ -541,6 +677,43 @@ export async function checkRateLimit(
     }
 
     return (row?.count ?? 1) <= limit;
+  } catch {
+    return true;
+  }
+}
+
+export function getJstDayEndEpochSec(jstDate: string): number {
+  const parsedMs = Date.parse(`${jstDate}T23:59:59+09:00`);
+  if (Number.isFinite(parsedMs)) {
+    return Math.floor(parsedMs / 1000);
+  }
+  return Math.floor(Date.now() / 1000) + 86400;
+}
+
+/**
+ * Records a hashed IP-based daily UV bucket in `rate_limits` (no raw IP persisted).
+ * Returns true on the first visit for that IP on the given JST day, false on repeat visits.
+ */
+export async function recordDailyVisitUv(
+  db: D1Database,
+  jstDate: string,
+  clientIp: string,
+): Promise<boolean> {
+  if (!clientIp || clientIp === 'unknown') return true;
+  try {
+    const ipHash = await hashClientKey(`visit_uv:${jstDate}:${clientIp}`);
+    const bucketKey = `visit_uv:${jstDate}:${ipHash}`;
+    const expiresAtSec = getJstDayEndEpochSec(jstDate);
+    const row = await db
+      .prepare(
+        `INSERT INTO rate_limits (bucket_key, count, window_start)
+         VALUES (?, 1, ?)
+         ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1
+         RETURNING count`,
+      )
+      .bind(bucketKey, expiresAtSec)
+      .first<{ count: number }>();
+    return (row?.count ?? 1) === 1;
   } catch {
     return true;
   }
@@ -619,34 +792,19 @@ export function isPrefetchOrPreviewRequest(request: Request): boolean {
 }
 
 /**
- * Strictly requires a same-origin Origin (or Referer fallback only when Origin is absent)
- * on POST visit reports to block cross-site or blind script requests.
+ * Strictly requires an allowed Origin (or Referer fallback only when Origin is absent)
+ * on POST visit reports to block cross-site or blind script requests while supporting
+ * the custom reverse-proxy domain (`https://yoppi0515.eu.cc`).
  */
 function isSameOriginPostRequest(request: Request): boolean {
-  let requestOrigin: string;
-  try {
-    requestOrigin = new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-
   const originHeader = request.headers.get('Origin')?.trim();
   if (originHeader) {
-    if (originHeader.toLowerCase() === 'null') return false;
-    try {
-      return new URL(originHeader).origin === requestOrigin;
-    } catch {
-      return false;
-    }
+    return isAllowedOriginUrl(originHeader, request.url);
   }
 
   const refererHeader = request.headers.get('Referer')?.trim();
   if (!refererHeader) return false;
-  try {
-    return new URL(refererHeader).origin === requestOrigin;
-  } catch {
-    return false;
-  }
+  return isAllowedOriginUrl(refererHeader, request.url);
 }
 
 /**
@@ -676,6 +834,114 @@ export function extractVisitCountry(request: Request): string {
     return 'UNKNOWN';
   }
   return code;
+}
+
+const COUNTRY_CACHE_TTL_SEC = 86400; // 24 hours
+const COUNTRY_LOOKUP_TIMEOUT_MS = 2000;
+
+export interface CountryLookupOptions {
+  fetchFn?: typeof fetch;
+  cache?: Cache;
+  waitUntil?: (promise: Promise<unknown>) => void;
+  timeoutMs?: number;
+}
+
+/**
+ * Resolves a two-letter country code for a real public client IP using
+ * `https://api.country.is/${realIp}` with a 2-second timeout and 24-hour Cache API caching.
+ * Degrades cleanly to `'UNKNOWN'` on any error, timeout, or non-public IP without caching failures.
+ */
+export async function lookupCountryByIp(
+  realIp: string,
+  requestUrl: string,
+  options?: CountryLookupOptions,
+): Promise<string> {
+  const cleanIp = sanitizeClientIp(realIp);
+  if (!cleanIp || !isPublicClientIp(cleanIp)) {
+    return 'UNKNOWN';
+  }
+
+  const cfCache =
+    options?.cache ??
+    (typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined);
+
+  let cacheKey: Request | null = null;
+  if (cfCache) {
+    try {
+      const ipHash = await hashClientKey(`ip_country_v1:${cleanIp}`);
+      cacheKey = new Request(new URL(`/__cache/ip-country/${ipHash}`, requestUrl).toString(), {
+        method: 'GET',
+      });
+      const cached = await cfCache.match(cacheKey);
+      if (cached) {
+        const cachedBody = (await cached.json()) as { country?: unknown };
+        const cachedCode =
+          typeof cachedBody?.country === 'string' ? cachedBody.country.trim().toUpperCase() : '';
+        if (/^[A-Z]{2}$/.test(cachedCode) && cachedCode !== 'XX') {
+          return cachedCode;
+        }
+      }
+    } catch {
+      // Ignore cache read failures and fall through to live lookup
+    }
+  }
+
+  const controller = new AbortController();
+  const timeoutMs = options?.timeoutMs ?? COUNTRY_LOOKUP_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const doFetch = options?.fetchFn ?? fetch;
+
+  try {
+    const res = await doFetch(`https://api.country.is/${encodeURIComponent(cleanIp)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!res.ok) return 'UNKNOWN';
+    const data = (await res.json()) as { country?: unknown };
+    const code = typeof data?.country === 'string' ? data.country.trim().toUpperCase() : '';
+    if (!/^[A-Z]{2}$/.test(code) || code === 'XX') {
+      return 'UNKNOWN';
+    }
+
+    if (cfCache && cacheKey) {
+      const cacheResponse = new Response(JSON.stringify({ country: code }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': `public, max-age=${COUNTRY_CACHE_TTL_SEC}`,
+        },
+      });
+      const putPromise = cfCache.put(cacheKey, cacheResponse).catch(() => {
+        // Ignore cache write errors
+      });
+      if (typeof options?.waitUntil === 'function') {
+        options.waitUntil(putPromise);
+      } else {
+        await putPromise;
+      }
+    }
+
+    return code;
+  } catch {
+    return 'UNKNOWN';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function resolveVisitCountry(
+  request: Request,
+  env?: Pick<Env, 'PROXY_SECRET'>,
+  options?: CountryLookupOptions & {
+    clientIpInfo?: { ip: string; fromTrustedProxy: boolean };
+  },
+): Promise<string> {
+  const ipInfo = options?.clientIpInfo ?? (await getClientIpInfo(request, env));
+  if (ipInfo.fromTrustedProxy) {
+    return lookupCountryByIp(ipInfo.ip, request.url, options);
+  }
+  return extractVisitCountry(request);
 }
 
 const INTERNAL_HOSTNAMES = new Set([

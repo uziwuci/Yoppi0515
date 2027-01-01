@@ -26,7 +26,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ ok: false, error: 'ADMIN_PASSWORD is not configured.' }, 503);
   }
 
-  const allowed = await checkRateLimit(env.DB, request, 'admin_login', 10, 600);
+  const allowed = await checkRateLimit(env.DB, request, 'admin_login', 10, 600, env);
   if (!allowed) {
     return jsonResponse(
       { ok: false, error: 'Too many login attempts. Please wait a moment.' },
