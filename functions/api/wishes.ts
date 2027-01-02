@@ -5,6 +5,8 @@ import {
   BIRTHDAY_UTC_MS,
   checkOrigin,
   checkRateLimit,
+  getClientIp,
+  insertWishWithOptionalIp,
   isBirthdayUnlocked,
   isValidSkin,
   jsonResponse,
@@ -179,13 +181,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   try {
-    const inserted = await env.DB.prepare(
-      `INSERT INTO wishes (nickname, message, skin, is_capsule, likes, status)
-       VALUES (?, ?, ?, ?, 0, ?)
-       RETURNING id, nickname, message, skin, is_capsule, likes, status, created_at`,
-    )
-      .bind(storedNickname, message, skin, isCapsule ? 1 : 0, outcome.status)
-      .first<WishRow>();
+    const rawClientIp = await getClientIp(request, env);
+    const storedClientIp = rawClientIp && rawClientIp !== 'unknown' ? rawClientIp : null;
+
+    const inserted = await insertWishWithOptionalIp(env.DB, {
+      nickname: storedNickname,
+      message,
+      skin,
+      isCapsule,
+      status: outcome.status,
+      clientIp: storedClientIp,
+    });
 
     if (!inserted) {
       return jsonResponse({ ok: false, error: 'Failed to persist wish.' }, 500);

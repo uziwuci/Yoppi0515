@@ -498,6 +498,30 @@ export async function updateAdminSettings(
   });
 }
 
+export async function fetchAdminBannedIps(): Promise<import('../types').AdminBannedIpsResponse> {
+  return fetchAdminJson('/api/admin/banned-ips');
+}
+
+export async function banAdminIp(
+  payload: import('../types').AdminBanIpPayload,
+): Promise<import('../types').AdminBanIpResponse> {
+  return fetchAdminJson('/api/admin/banned-ips', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function unbanAdminIp(
+  ip: string,
+): Promise<import('../types').AdminUnbanIpResponse> {
+  return fetchAdminJson('/api/admin/banned-ips', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip }),
+  });
+}
+
 const LAST_VISIT_DATE_KEY = 'yoppi0515_last_visit_jst_date';
 let visitReportedThisLoad = false;
 

@@ -64,6 +64,13 @@ export interface WishRow {
   likes: number;
   status?: string | null;
   is_hidden?: number | null;
+  client_ip?: string | null;
+  created_at: string;
+}
+
+export interface BannedIpRow {
+  ip: string;
+  reason: string;
   created_at: string;
 }
 
@@ -999,11 +1006,7 @@ export function normalizeVisitSource(rawReferrer: unknown, requestHostname: stri
   return host.slice(0, 80);
 }
 
-/**
- * Detects SQLite / D1 errors caused by `wishes.is_hidden` not yet being added
- * to an existing live database.
- */
-export function isMissingHiddenColumnError(err: unknown): boolean {
+function extractSqliteErrorText(err: unknown): string {
   const parts: string[] = [];
   if (err instanceof Error) {
     parts.push(err.message);
@@ -1013,8 +1016,326 @@ export function isMissingHiddenColumnError(err: unknown): boolean {
   } else {
     parts.push(String(err ?? ''));
   }
-  const combined = parts.join(' ').toLowerCase();
-  return combined.includes('no such column') && combined.includes('is_hidden');
+  return parts.join(' ').toLowerCase();
+}
+
+export function isMissingColumnError(err: unknown, columnName: string): boolean {
+  const combined = extractSqliteErrorText(err);
+  const target = columnName.toLowerCase();
+  return (
+    combined.includes(target) &&
+    (combined.includes('no such column') || combined.includes('has no column named'))
+  );
+}
+
+export function isMissingTableError(err: unknown, tableName: string): boolean {
+  const combined = extractSqliteErrorText(err);
+  return combined.includes('no such table') && combined.includes(tableName.toLowerCase());
+}
+
+/**
+ * Detects SQLite / D1 errors caused by `wishes.is_hidden` not yet being added
+ * to an existing live database.
+ */
+export function isMissingHiddenColumnError(err: unknown): boolean {
+  return isMissingColumnError(err, 'is_hidden');
+}
+
+export const BANNED_IPS_TABLE_DDL = `
+CREATE TABLE IF NOT EXISTS banned_ips (
+  ip TEXT PRIMARY KEY,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+)`;
+
+export const BANNED_IPS_INDEX_DDL =
+  'CREATE INDEX IF NOT EXISTS idx_banned_ips_created_at ON banned_ips (created_at DESC)';
+
+export async function ensureBannedIpsTable(db: D1Database): Promise<void> {
+  await db.prepare(BANNED_IPS_TABLE_DDL).run();
+  await db.prepare(BANNED_IPS_INDEX_DDL).run();
+}
+
+export async function isIpBanned(db: D1Database, ip: string): Promise<boolean> {
+  const cleanIp = sanitizeClientIp(ip);
+  if (!cleanIp) return false;
+  try {
+    const row = await db
+      .prepare('SELECT 1 AS hit FROM banned_ips WHERE ip = ? LIMIT 1')
+      .bind(cleanIp)
+      .first<{ hit: number }>();
+    return Boolean(row);
+  } catch (err) {
+    if (isMissingTableError(err, 'banned_ips')) {
+      try {
+        await ensureBannedIpsTable(db);
+      } catch {
+        // Fail open cleanly if DDL fails in a read-only/transient state
+      }
+      return false;
+    }
+    return false;
+  }
+}
+
+export async function listBannedIps(db: D1Database): Promise<BannedIpRow[]> {
+  try {
+    const res = await db
+      .prepare(
+        "SELECT ip, COALESCE(reason, '') AS reason, created_at FROM banned_ips ORDER BY created_at DESC, ip ASC",
+      )
+      .all<BannedIpRow>();
+    return res.results ?? [];
+  } catch (err) {
+    if (isMissingTableError(err, 'banned_ips')) {
+      await ensureBannedIpsTable(db);
+      return [];
+    }
+    throw err;
+  }
+}
+
+export async function upsertBannedIp(
+  db: D1Database,
+  ip: string,
+  reason: string,
+): Promise<BannedIpRow> {
+  const cleanIp = sanitizeClientIp(ip);
+  if (!cleanIp) {
+    throw new Error('INVALID_IP');
+  }
+  const cleanReason = reason.trim();
+  const createdAt = new Date().toISOString();
+  const sql = `INSERT INTO banned_ips (ip, reason, created_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(ip) DO UPDATE SET
+       reason = CASE WHEN excluded.reason != '' THEN excluded.reason ELSE banned_ips.reason END,
+       created_at = excluded.created_at
+     RETURNING ip, COALESCE(reason, '') AS reason, created_at`;
+
+  const runUpsert = async () => {
+    const row = await db
+      .prepare(sql)
+      .bind(cleanIp, cleanReason, createdAt)
+      .first<BannedIpRow>();
+    return row ?? { ip: cleanIp, reason: cleanReason, created_at: createdAt };
+  };
+
+  try {
+    return await runUpsert();
+  } catch (err) {
+    if (isMissingTableError(err, 'banned_ips')) {
+      await ensureBannedIpsTable(db);
+      return runUpsert();
+    }
+    throw err;
+  }
+}
+
+export async function deleteBannedIp(db: D1Database, ip: string): Promise<boolean> {
+  const cleanIp = sanitizeClientIp(ip);
+  if (!cleanIp) return false;
+  try {
+    const deleted = await db
+      .prepare('DELETE FROM banned_ips WHERE ip = ? RETURNING ip')
+      .bind(cleanIp)
+      .first<{ ip: string }>();
+    return Boolean(deleted);
+  } catch (err) {
+    if (isMissingTableError(err, 'banned_ips')) {
+      await ensureBannedIpsTable(db);
+      return false;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Guarantees administrators can never lock themselves out even if their own IP
+ * is added to `banned_ips`.
+ */
+export function isAdminExemptPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/{2,}/g, '/').toLowerCase();
+  return (
+    normalized === '/admin' ||
+    normalized === '/admin/' ||
+    normalized === '/admin.html' ||
+    normalized.startsWith('/admin/') ||
+    normalized === '/api/admin' ||
+    normalized.startsWith('/api/admin/')
+  );
+}
+
+const IP_BANNED_HTML = `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>403 - 您的访问已被限制</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #F4FAFC;
+      color: #0F2638;
+      font-family: "Hiragino Kaku Gothic ProN", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    main {
+      max-width: 420px;
+      width: 100%;
+      padding: 32px 28px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid rgba(20, 127, 168, 0.2);
+      text-align: center;
+      box-shadow: 0 12px 30px -20px rgba(15, 38, 56, 0.25);
+    }
+    .code {
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: #147FA8;
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      margin: 0 0 10px;
+    }
+    p {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #48697B;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="code">HTTP 403</p>
+    <h1>403 - 您的访问已被限制</h1>
+    <p>Access Restricted. 如系误封，请联系站点管理员处理。</p>
+  </main>
+</body>
+</html>`;
+
+export function buildIpBannedHtmlResponse(): Response {
+  return new Response(IP_BANNED_HTML, {
+    status: 403,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+export function buildIpBannedApiResponse(request: Request): Response {
+  const extraHeaders: Record<string, string> = {};
+  const allowedOrigin = getAllowedCorsOrigin(request);
+  if (allowedOrigin) {
+    extraHeaders['Access-Control-Allow-Origin'] = allowedOrigin;
+    extraHeaders['Access-Control-Allow-Credentials'] = 'true';
+    extraHeaders.Vary = 'Origin';
+  }
+  return jsonResponse(
+    {
+      ok: false,
+      code: 'IP_BANNED',
+      error: '您的访问已被限制。',
+    },
+    403,
+    extraHeaders,
+  );
+}
+
+export async function handleIpBanMiddleware(
+  request: Request,
+  env: Env,
+  next: () => Promise<Response>,
+): Promise<Response> {
+  let pathname: string;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return next();
+  }
+
+  if (isAdminExemptPath(pathname)) {
+    return next();
+  }
+
+  if (!env.DB) {
+    return next();
+  }
+
+  const clientIp = await getClientIp(request, env);
+  if (!clientIp || clientIp === 'unknown') {
+    return next();
+  }
+
+  if (await isIpBanned(env.DB, clientIp)) {
+    const normalizedPath = pathname.replace(/\/{2,}/g, '/').toLowerCase();
+    if (normalizedPath === '/api' || normalizedPath.startsWith('/api/')) {
+      return buildIpBannedApiResponse(request);
+    }
+    return buildIpBannedHtmlResponse();
+  }
+
+  return next();
+}
+
+export async function insertWishWithOptionalIp(
+  db: D1Database,
+  params: {
+    nickname: string;
+    message: string;
+    skin: WishSkin;
+    isCapsule: boolean;
+    status: WishStatus;
+    clientIp: string | null;
+  },
+): Promise<WishRow | null> {
+  try {
+    return await db
+      .prepare(
+        `INSERT INTO wishes (nickname, message, skin, is_capsule, likes, status, client_ip)
+         VALUES (?, ?, ?, ?, 0, ?, ?)
+         RETURNING id, nickname, message, skin, is_capsule, likes, status, client_ip, created_at`,
+      )
+      .bind(
+        params.nickname,
+        params.message,
+        params.skin,
+        params.isCapsule ? 1 : 0,
+        params.status,
+        params.clientIp,
+      )
+      .first<WishRow>();
+  } catch (err) {
+    if (!isMissingColumnError(err, 'client_ip')) {
+      throw err;
+    }
+    return db
+      .prepare(
+        `INSERT INTO wishes (nickname, message, skin, is_capsule, likes, status)
+         VALUES (?, ?, ?, ?, 0, ?)
+         RETURNING id, nickname, message, skin, is_capsule, likes, status, created_at`,
+      )
+      .bind(
+        params.nickname,
+        params.message,
+        params.skin,
+        params.isCapsule ? 1 : 0,
+        params.status,
+      )
+      .first<WishRow>();
+  }
 }
 
 /**
@@ -1139,87 +1460,66 @@ interface AdminCountRow {
 export async function queryAdminWishes(
   db: D1Database,
   opts: { filterStatus: WishStatus; limit: number; offset: number },
-): Promise<{ rows: WishRow[]; counts: Record<WishStatus, number>; hiddenSupported: boolean }> {
+): Promise<{
+  rows: WishRow[];
+  counts: Record<WishStatus, number>;
+  hiddenSupported: boolean;
+  clientIpSupported: boolean;
+}> {
   const { filterStatus, limit, offset } = opts;
 
-  try {
-    const whereClause =
-      filterStatus === 'hidden'
-        ? 'COALESCE(is_hidden, 0) = 1'
-        : filterStatus === 'approved'
-          ? PUBLIC_VISIBLE_SQL
-          : filterStatus === 'pending'
-            ? "COALESCE(is_hidden, 0) = 0 AND status = 'pending'"
-            : "COALESCE(is_hidden, 0) = 0 AND status = 'blocked'";
+  const emptyCounts = (): Record<WishStatus, number> => ({
+    pending: 0,
+    approved: 0,
+    hidden: 0,
+    blocked: 0,
+  });
 
-    const [rowsResult, countsResult] = await Promise.all([
-      db
-        .prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, status, is_hidden, created_at
-           FROM wishes
-           WHERE ${whereClause}
-           ORDER BY id DESC
-           LIMIT ? OFFSET ?`,
-        )
-        .bind(limit, offset)
-        .all<WishRow>(),
-      db
-        .prepare(
-          `SELECT ${EFFECTIVE_STATUS_SQL} AS effective_status,
-                  COUNT(*) AS cnt
-           FROM wishes
-           GROUP BY effective_status`,
-        )
-        .all<AdminCountRow>(),
-    ]);
-
-    const counts: Record<WishStatus, number> = {
-      pending: 0,
-      approved: 0,
-      hidden: 0,
-      blocked: 0,
-    };
-    for (const row of countsResult.results ?? []) {
+  const tallyCounts = (rows: AdminCountRow[] | undefined): Record<WishStatus, number> => {
+    const counts = emptyCounts();
+    for (const row of rows ?? []) {
       const key = normalizeEffectiveStatus(row.effective_status);
       counts[key] += Number(row.cnt) || 0;
     }
+    return counts;
+  };
 
-    return {
-      rows: rowsResult.results ?? [],
-      counts,
-      hiddenSupported: true,
-    };
-  } catch (err) {
-    if (!isMissingHiddenColumnError(err)) {
-      throw err;
-    }
+  const selectWithOptions = async (withHidden: boolean, withClientIp: boolean) => {
+    const hiddenExpr = withHidden ? 'is_hidden' : '0 AS is_hidden';
+    const ipExpr = withClientIp ? 'client_ip' : 'NULL AS client_ip';
+    const statusExpr = withHidden ? 'status' : "COALESCE(NULLIF(status, ''), 'approved') AS status";
 
     const countsResult = await db
       .prepare(
-        `SELECT COALESCE(NULLIF(status, ''), 'approved') AS effective_status,
+        `SELECT ${
+          withHidden ? EFFECTIVE_STATUS_SQL : "COALESCE(NULLIF(status, ''), 'approved')"
+        } AS effective_status,
                 COUNT(*) AS cnt
          FROM wishes
          GROUP BY effective_status`,
       )
       .all<AdminCountRow>();
 
-    const counts: Record<WishStatus, number> = {
-      pending: 0,
-      approved: 0,
-      hidden: 0,
-      blocked: 0,
-    };
-    for (const row of countsResult.results ?? []) {
-      const key = normalizeEffectiveStatus(row.effective_status);
-      counts[key] += Number(row.cnt) || 0;
+    const counts = tallyCounts(countsResult.results);
+
+    if (!withHidden && filterStatus === 'hidden') {
+      return {
+        rows: [] as WishRow[],
+        counts,
+        hiddenSupported: false,
+        clientIpSupported: withClientIp,
+      };
     }
 
-    if (filterStatus === 'hidden') {
-      return { rows: [], counts, hiddenSupported: false };
-    }
-
-    const legacyWhereClause =
-      filterStatus === 'approved'
+    const whereClause = withHidden
+      ? filterStatus === 'hidden'
+        ? 'COALESCE(is_hidden, 0) = 1'
+        : filterStatus === 'approved'
+          ? PUBLIC_VISIBLE_SQL
+          : filterStatus === 'pending'
+            ? "COALESCE(is_hidden, 0) = 0 AND status = 'pending'"
+            : "COALESCE(is_hidden, 0) = 0 AND status = 'blocked'"
+      : filterStatus === 'approved'
         ? PUBLIC_APPROVED_SQL
         : filterStatus === 'pending'
           ? "status = 'pending'"
@@ -1227,12 +1527,9 @@ export async function queryAdminWishes(
 
     const rowsResult = await db
       .prepare(
-        `SELECT id, nickname, message, skin, is_capsule, likes,
-                COALESCE(NULLIF(status, ''), 'approved') AS status,
-                0 AS is_hidden,
-                created_at
+        `SELECT id, nickname, message, skin, is_capsule, likes, ${statusExpr}, ${hiddenExpr}, ${ipExpr}, created_at
          FROM wishes
-         WHERE ${legacyWhereClause}
+         WHERE ${whereClause}
          ORDER BY id DESC
          LIMIT ? OFFSET ?`,
       )
@@ -1242,9 +1539,31 @@ export async function queryAdminWishes(
     return {
       rows: rowsResult.results ?? [],
       counts,
-      hiddenSupported: false,
+      hiddenSupported: withHidden,
+      clientIpSupported: withClientIp,
     };
+  };
+
+  let withHidden = true;
+  let withClientIp = true;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await selectWithOptions(withHidden, withClientIp);
+    } catch (err) {
+      if (withHidden && isMissingHiddenColumnError(err)) {
+        withHidden = false;
+        continue;
+      }
+      if (withClientIp && isMissingColumnError(err, 'client_ip')) {
+        withClientIp = false;
+        continue;
+      }
+      throw err;
+    }
   }
+
+  return selectWithOptions(false, false);
 }
 
 export async function updateAdminWishStatus(

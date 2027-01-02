@@ -8,7 +8,9 @@ const AdminPage = lazy(() => import('./components/AdminPage'));
 
 const isAdminRoute =
   typeof window !== 'undefined' &&
-  (window.location.pathname === '/admin' || window.location.pathname === '/admin/');
+  (window.location.pathname === '/admin' ||
+    window.location.pathname === '/admin/' ||
+    window.location.pathname === '/admin.html');
 
 if (!isAdminRoute) {
   applyDocumentLang(detectInitialLang());

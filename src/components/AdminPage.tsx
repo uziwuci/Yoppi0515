@@ -11,14 +11,17 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldAlert,
+  ShieldBan,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import type {
   AdminAnalyticsResponse,
+  AdminBanWishAction,
   AdminCounts,
   AdminWishItem,
+  BannedIpItem,
   BlockedAction,
   ModerationSettings,
   WishStatus,
@@ -28,17 +31,22 @@ import {
   adminLogin,
   adminLogout,
   approveAdminWish,
+  banAdminIp,
   deleteAdminWish,
   fetchAdminAnalytics,
+  fetchAdminBannedIps,
   fetchAdminSettings,
   fetchAdminWishes,
   hideAdminWish,
   restoreAdminWish,
+  unbanAdminIp,
   updateAdminSettings,
 } from '../utils/api';
 import { isWishAnonymous, resolveWishAuthor } from '../data/i18n';
 import { formatJstDateTime, formatWishNumber } from '../utils/time';
 import { AdminBlockedWordsModal } from './AdminBlockedWordsModal';
+import { AdminBannedIpsModal } from './AdminBannedIpsModal';
+import { AdminBanConfirmModal } from './AdminBanConfirmModal';
 
 type AdminTab = WishStatus | 'analytics' | 'settings';
 
@@ -194,6 +202,17 @@ export default function AdminPage() {
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [analyticsError, setAnalyticsError] = useState<string | null>(null);
 
+  const [bannedIps, setBannedIps] = useState<BannedIpItem[]>([]);
+  const [bannedIpsCount, setBannedIpsCount] = useState(0);
+  const [bannedIpsLoaded, setBannedIpsLoaded] = useState(false);
+  const [loadingBannedIps, setLoadingBannedIps] = useState(false);
+  const [bannedIpsError, setBannedIpsError] = useState<string | null>(null);
+  const [bannedIpsModalOpen, setBannedIpsModalOpen] = useState(false);
+  const [banTargetWish, setBanTargetWish] = useState<AdminWishItem | null>(null);
+  const [banSubmitting, setBanSubmitting] = useState(false);
+  const [banModalError, setBanModalError] = useState<string | null>(null);
+  const [unbanningIp, setUnbanningIp] = useState<string | null>(null);
+
   // Set page metadata & noindex robots tag strictly for /admin
   useEffect(() => {
     const prevTitle = document.title;
@@ -274,6 +293,35 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadBannedIps = useCallback(async () => {
+    setLoadingBannedIps(true);
+    setBannedIpsError(null);
+    try {
+      const res = await fetchAdminBannedIps();
+      setBannedIps(res.banned_ips);
+      setBannedIpsCount(res.total);
+      setBannedIpsLoaded(true);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setWishes([]);
+        setSettingsLoaded(false);
+        setAnalyticsLoaded(false);
+        setAnalytics(null);
+        setBannedIps([]);
+        setBannedIpsCount(0);
+        setBannedIpsLoaded(false);
+        setBannedIpsModalOpen(false);
+        setBanTargetWish(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setBannedIpsError(mapAdminError(err));
+      }
+    } finally {
+      setLoadingBannedIps(false);
+    }
+  }, []);
+
   const loadWishes = useCallback(
     async (status: WishStatus, targetPage: number, append: boolean) => {
       if (append) {
@@ -287,6 +335,9 @@ export default function AdminPage() {
         setAuthed(true);
         setCounts(res.counts);
         setHiddenReady(res.hidden_ready ?? true);
+        if (typeof res.banned_ips_count === 'number') {
+          setBannedIpsCount(res.banned_ips_count);
+        }
         setPage(res.page);
         setHasMore(res.has_more);
         setModerationRequired(res.moderation_required);
@@ -298,6 +349,11 @@ export default function AdminPage() {
           setSettingsLoaded(false);
           setAnalyticsLoaded(false);
           setAnalytics(null);
+          setBannedIps([]);
+          setBannedIpsCount(0);
+          setBannedIpsLoaded(false);
+          setBannedIpsModalOpen(false);
+          setBanTargetWish(null);
         } else {
           setListError(mapAdminError(err));
         }
@@ -319,20 +375,31 @@ export default function AdminPage() {
         setAuthed(true);
         setCounts(res.counts);
         setHiddenReady(res.hidden_ready ?? true);
+        if (typeof res.banned_ips_count === 'number') {
+          setBannedIpsCount(res.banned_ips_count);
+        }
         setPage(res.page);
         setHasMore(res.has_more);
         setModerationRequired(res.moderation_required);
         setWishes(res.wishes);
-        // Preload settings silently so header/rules stay aligned
+        // Preload settings & banned IPs silently so header/rules/badges stay aligned
         try {
-          const sRes = await fetchAdminSettings();
-          if (active) {
-            setSettings(sRes.settings);
-            setModerationRequired(sRes.settings.require_moderation);
+          const [sRes, bRes] = await Promise.allSettled([
+            fetchAdminSettings(),
+            fetchAdminBannedIps(),
+          ]);
+          if (active && sRes.status === 'fulfilled') {
+            setSettings(sRes.value.settings);
+            setModerationRequired(sRes.value.settings.require_moderation);
             setSettingsLoaded(true);
           }
+          if (active && bRes.status === 'fulfilled') {
+            setBannedIps(bRes.value.banned_ips);
+            setBannedIpsCount(bRes.value.total);
+            setBannedIpsLoaded(true);
+          }
         } catch {
-          // Will retry when user switches to settings tab
+          // Will retry when user opens respective panel
         }
       } catch (err) {
         if (!active) return;
@@ -364,7 +431,7 @@ export default function AdminPage() {
       setPassword('');
       setAuthed(true);
       setActiveTab('pending');
-      await Promise.all([loadWishes('pending', 1, false), loadSettings()]);
+      await Promise.all([loadWishes('pending', 1, false), loadSettings(), loadBannedIps()]);
     } catch (err) {
       setAuthError(mapAdminError(err));
     } finally {
@@ -387,6 +454,13 @@ export default function AdminPage() {
     setAnalyticsLoaded(false);
     setAnalyticsError(null);
     setWordBankOpen(false);
+    setBannedIps([]);
+    setBannedIpsCount(0);
+    setBannedIpsLoaded(false);
+    setBannedIpsError(null);
+    setBannedIpsModalOpen(false);
+    setBanTargetWish(null);
+    setBanModalError(null);
     setAuthError(null);
   };
 
@@ -706,6 +780,145 @@ export default function AdminPage() {
     }
   };
 
+  const clearBannedIpsError = useCallback(() => {
+    setBannedIpsError(null);
+  }, []);
+
+  const clearBanModalError = useCallback(() => {
+    setBanModalError(null);
+  }, []);
+
+  const handleCloseBannedIpsModal = useCallback(() => {
+    setBannedIpsError(null);
+    setBannedIpsModalOpen(false);
+  }, []);
+
+  const handleCloseBanConfirmModal = useCallback(() => {
+    if (banSubmitting) return;
+    setBanModalError(null);
+    setBanTargetWish(null);
+  }, [banSubmitting]);
+
+  const upsertBannedState = useCallback((entry: BannedIpItem) => {
+    setBannedIps((prev) => {
+      const exists = prev.some((item) => item.ip === entry.ip);
+      const next = [entry, ...prev.filter((item) => item.ip !== entry.ip)];
+      if (!exists) {
+        setBannedIpsCount((count) => Math.max(count + 1, next.length));
+      } else {
+        setBannedIpsCount(next.length);
+      }
+      return next;
+    });
+    setBannedIpsLoaded(true);
+    setWishes((prev) =>
+      prev.map((w) => (w.client_ip === entry.ip ? { ...w, is_ip_banned: true } : w)),
+    );
+  }, []);
+
+  const handleBanManualIp = async (ip: string, reason: string): Promise<boolean> => {
+    if (banSubmitting) return false;
+    setBanSubmitting(true);
+    setBannedIpsError(null);
+    try {
+      const res = await banAdminIp({ ip, reason });
+      upsertBannedState(res.banned);
+      flashNotice(`已永久封禁 ${res.banned.ip}`);
+      return true;
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setBannedIpsModalOpen(false);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setBannedIpsError(mapAdminError(err));
+      }
+      return false;
+    } finally {
+      setBanSubmitting(false);
+    }
+  };
+
+  const handleBanFromWish = async (params: {
+    ip: string;
+    reason: string;
+    wishId: number;
+    wishAction: AdminBanWishAction;
+  }): Promise<void> => {
+    if (banSubmitting) return;
+    setBanSubmitting(true);
+    setBanModalError(null);
+    const targetWish = wishes.find((w) => w.id === params.wishId) ?? banTargetWish;
+    try {
+      const res = await banAdminIp({
+        ip: params.ip,
+        reason: params.reason,
+        wish_id: params.wishId,
+        wish_action: params.wishAction,
+      });
+      upsertBannedState(res.banned);
+
+      let suffix = '';
+      if (res.wish_result?.action === 'hide' && res.wish_result.ok && targetWish) {
+        setWishes((prev) => prev.filter((w) => w.id !== params.wishId));
+        setCounts((prev) => ({
+          ...prev,
+          [targetWish.status]: Math.max(0, prev[targetWish.status] - 1),
+          hidden: targetWish.status === 'hidden' ? prev.hidden : prev.hidden + 1,
+        }));
+        suffix = '，并已隐藏该条留言';
+      } else if (res.wish_result?.action === 'delete' && res.wish_result.ok && targetWish) {
+        setWishes((prev) => prev.filter((w) => w.id !== params.wishId));
+        setCounts((prev) => ({
+          ...prev,
+          [targetWish.status]: Math.max(0, prev[targetWish.status] - 1),
+        }));
+        suffix = '，并已删除该条留言';
+      }
+
+      setBanTargetWish(null);
+      flashNotice(`已永久封禁 ${res.banned.ip}${suffix}`);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setBanTargetWish(null);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setBanModalError(mapAdminError(err));
+      }
+    } finally {
+      setBanSubmitting(false);
+    }
+  };
+
+  const handleUnbanIp = async (ip: string): Promise<void> => {
+    if (unbanningIp !== null) return;
+    setUnbanningIp(ip);
+    setBannedIpsError(null);
+    try {
+      await unbanAdminIp(ip);
+      setBannedIps((prev) => {
+        const next = prev.filter((item) => item.ip !== ip);
+        setBannedIpsCount(next.length);
+        return next;
+      });
+      setWishes((prev) =>
+        prev.map((w) => (w.client_ip === ip ? { ...w, is_ip_banned: false } : w)),
+      );
+      flashNotice(`已解除封禁 ${ip}`);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
+        setAuthed(false);
+        setBannedIpsModalOpen(false);
+        setAuthError('登录已过期，请重新登录。');
+      } else {
+        setBannedIpsError(mapAdminError(err));
+      }
+    } finally {
+      setUnbanningIp(null);
+    }
+  };
+
   if (bootstrapping) {
     return (
       <div className="flex min-h-[100svh] items-center justify-center bg-[#F4FAFC] px-4 text-[#48697B]">
@@ -872,6 +1085,42 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-4">
+        {/* Compact IP Blacklist Entry Card */}
+        <div className="font-system-prose mb-3 flex items-center justify-between gap-3 rounded-[8px] border border-[#147FA8]/18 bg-white px-3.5 py-2.5 shadow-[0_6px_18px_-14px_rgba(15,38,56,0.2)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E8B2BA]/80 bg-[#FDF1F3] text-[#B44658]">
+              <ShieldBan className="h-3.5 w-3.5" strokeWidth={1.6} />
+            </span>
+            <span className="truncate text-[13px] font-medium text-[#0F2638]">
+              IP 黑名单管理
+            </span>
+            <span
+              id="admin-banned-ips-count-badge"
+              className={`font-editorial-num shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] leading-none ${
+                bannedIpsCount > 0
+                  ? 'border-[#E8B2BA] bg-[#FDF1F3] text-[#9E4553]'
+                  : 'border-[#147FA8]/18 bg-[#F4FAFC] text-[#6A8E9E]'
+              }`}
+            >
+              已封 {bannedIpsCount} 个
+            </span>
+          </div>
+
+          <button
+            id="admin-open-banned-ips-btn"
+            type="button"
+            onClick={() => {
+              setBannedIpsError(null);
+              setBannedIpsModalOpen(true);
+              void loadBannedIps();
+            }}
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-[#147FA8]/26 bg-[#F4FAFC] px-3.5 text-[12px] font-medium text-[#0F2638] transition-colors hover:border-[#147FA8] hover:bg-[#EAF6FB] hover:text-[#147FA8]"
+          >
+            <span>管理</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          </button>
+        </div>
+
         {/* Status, Analytics & Settings Tabs */}
         <div
           role="tablist"
@@ -1443,13 +1692,25 @@ export default function AdminPage() {
                       </div>
 
                       {/* Body */}
-                      <p
-                        className={`mt-3 text-[13px] font-medium ${
-                          isWishAnonymous(item) ? 'text-[#48697B]' : 'text-[#0F2638]'
-                        }`}
-                      >
-                        {resolveWishAuthor(item, 'zh')}
-                      </p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className={`text-[13px] font-medium ${
+                            isWishAnonymous(item) ? 'text-[#48697B]' : 'text-[#0F2638]'
+                          }`}
+                        >
+                          {resolveWishAuthor(item, 'zh')}
+                        </p>
+                        <span className="font-system-prose inline-flex max-w-full items-center gap-1 rounded-[4px] border border-[#147FA8]/14 bg-[#F4FAFC] px-2 py-0.5 text-[11px] text-[#48697B]">
+                          <span className="shrink-0 text-[#7B9AA8]">IP:</span>
+                          <span
+                            className={`break-all ${
+                              item.client_ip ? 'font-mono text-[#28485C]' : 'text-[#8CA3AE]'
+                            }`}
+                          >
+                            {item.client_ip || '未知'}
+                          </span>
+                        </span>
+                      </div>
                       <p className="mt-1.5 whitespace-pre-line break-words text-[13.5px] leading-[1.8] text-[#28485C]">
                         {item.message}
                       </p>
@@ -1556,6 +1817,38 @@ export default function AdminPage() {
                               </>
                             )}
 
+                            {item.client_ip &&
+                              (item.is_ip_banned ||
+                              bannedIps.some((entry) => entry.ip === item.client_ip) ? (
+                                <button
+                                  type="button"
+                                  data-action="ip-banned"
+                                  data-wish-id={item.id}
+                                  disabled
+                                  className="inline-flex min-h-[44px] shrink-0 cursor-default items-center justify-center gap-1 rounded-full border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 text-[12px] font-medium text-[#9E4553]"
+                                >
+                                  <ShieldBan className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                  <span>已封禁</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  data-action="ban-ip"
+                                  data-wish-id={item.id}
+                                  aria-label={`封禁留言 NO.${no} 的 IP ${item.client_ip}`}
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setBanModalError(null);
+                                    setConfirmDeleteId(null);
+                                    setBanTargetWish(item);
+                                  }}
+                                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-full border border-[#E8B2BA] bg-[#FFF8F9] px-3.5 text-[12px] font-medium text-[#9E4553] transition-colors hover:bg-[#FDF1F3] disabled:opacity-55"
+                                >
+                                  <ShieldBan className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                  <span>封禁 IP</span>
+                                </button>
+                              ))}
+
                             <button
                               type="button"
                               data-action="delete"
@@ -1617,6 +1910,29 @@ export default function AdminPage() {
         onAddWords={handleAddWords}
         onEditWord={handleEditWord}
         onRemoveWord={handleRemoveWord}
+      />
+
+      <AdminBannedIpsModal
+        open={bannedIpsModalOpen}
+        items={bannedIps}
+        loading={loadingBannedIps && !bannedIpsLoaded}
+        submitting={banSubmitting}
+        unbanningIp={unbanningIp}
+        error={bannedIpsError}
+        onClearError={clearBannedIpsError}
+        onClose={handleCloseBannedIpsModal}
+        onBanManualIp={handleBanManualIp}
+        onUnbanIp={handleUnbanIp}
+      />
+
+      <AdminBanConfirmModal
+        wish={banTargetWish}
+        hiddenReady={hiddenReady}
+        submitting={banSubmitting}
+        error={banModalError}
+        onClearError={clearBanModalError}
+        onClose={handleCloseBanConfirmModal}
+        onConfirm={handleBanFromWish}
       />
     </div>
   );

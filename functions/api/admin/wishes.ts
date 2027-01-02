@@ -6,6 +6,7 @@ import {
   isValidSkin,
   isValidStatus,
   jsonResponse,
+  listBannedIps,
   loadModerationSettings,
   normalizeEffectiveStatus,
   queryAdminWishes,
@@ -37,17 +38,23 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 30;
     const offset = (page - 1) * limit;
 
-    const [queryRes, settings] = await Promise.all([
+    const [queryRes, settings, bannedIps] = await Promise.all([
       queryAdminWishes(env.DB, { filterStatus, limit, offset }),
       loadModerationSettings(env.DB, env),
+      listBannedIps(env.DB).catch(() => []),
     ]);
 
-    const { rows, counts, hiddenSupported } = queryRes;
+    const bannedIpSet = new Set(bannedIps.map((item) => item.ip));
+    const { rows, counts, hiddenSupported, clientIpSupported } = queryRes;
     const total = counts[filterStatus];
     // Admin review intentionally returns full raw message (even for time capsules)
-    // so reviewers can inspect content before approving or restoring.
+    // and submitter IP (strictly never exposed via public /api/wishes).
     const wishes = rows.map((row) => {
       const isAnonymous = isAnonymousNickname(row.nickname);
+      const cleanIp =
+        typeof row.client_ip === 'string' && row.client_ip.trim() && row.client_ip !== 'unknown'
+          ? row.client_ip.trim()
+          : null;
       return {
         id: row.id,
         wish_number: row.id,
@@ -58,6 +65,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         is_capsule: row.is_capsule === 1,
         likes: row.likes,
         status: normalizeEffectiveStatus(row.status, row.is_hidden),
+        client_ip: cleanIp,
+        is_ip_banned: Boolean(cleanIp && bannedIpSet.has(cleanIp)),
         created_at: row.created_at,
       };
     });
@@ -72,6 +81,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       has_more: offset + wishes.length < total,
       moderation_required: settings.require_moderation,
       hidden_ready: hiddenSupported,
+      client_ip_ready: clientIpSupported,
+      banned_ips_count: bannedIps.length,
     });
   } catch {
     return jsonResponse({ ok: false, error: 'Failed to load wishes for moderation.' }, 500);

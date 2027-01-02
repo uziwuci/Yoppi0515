@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS wishes (
   likes INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'pending', 'blocked')),
   is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1)),
+  client_ip TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
@@ -54,4 +55,13 @@ CREATE TABLE IF NOT EXISTS visit_daily_stats (
   uv INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (date, country, source)
 );
+
+-- 6. 整站永久封禁 IP 黑名单表（管理后台路径自动放行，防止误封自锁）
+CREATE TABLE IF NOT EXISTS banned_ips (
+  ip TEXT PRIMARY KEY,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_banned_ips_created_at ON banned_ips (created_at DESC);
 

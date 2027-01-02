@@ -73,7 +73,45 @@ export interface AdminWishItem {
   is_capsule: boolean;
   likes: number;
   status: WishStatus;
+  client_ip?: string | null;
+  is_ip_banned?: boolean;
   created_at: string;
+}
+
+export interface BannedIpItem {
+  ip: string;
+  reason: string;
+  created_at: string;
+}
+
+export interface AdminBannedIpsResponse {
+  ok: boolean;
+  banned_ips: BannedIpItem[];
+  total: number;
+}
+
+export type AdminBanWishAction = 'none' | 'hide' | 'delete';
+
+export interface AdminBanIpPayload {
+  ip: string;
+  reason?: string;
+  wish_id?: number;
+  wish_action?: AdminBanWishAction;
+}
+
+export interface AdminBanIpResponse {
+  ok: boolean;
+  banned: BannedIpItem;
+  wish_result?:
+    | { action: 'none' }
+    | { action: 'hide'; id: number; ok: boolean; code?: string }
+    | { action: 'delete'; id: number; ok: boolean };
+}
+
+export interface AdminUnbanIpResponse {
+  ok: boolean;
+  ip: string;
+  unbanned: boolean;
 }
 
 export interface AdminCounts {
@@ -141,6 +179,8 @@ export interface AdminWishesResponse {
   has_more: boolean;
   moderation_required: boolean;
   hidden_ready?: boolean;
+  client_ip_ready?: boolean;
+  banned_ips_count?: number;
 }
 
 export interface CountdownParts {
