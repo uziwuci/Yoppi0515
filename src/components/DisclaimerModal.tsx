@@ -40,14 +40,16 @@ export function DisclaimerModal({ open, lang, onClose }: DisclaimerModalProps) {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[#091526]/55 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#06111F]/62 backdrop-blur-[3px]"
       />
 
-      <div className="modal-3d-enter modal-3d-shell relative z-10 flex max-h-[86svh] w-full max-w-xl flex-col overflow-hidden rounded-[12px] border border-[var(--acrylic-border)] ring-1 ring-[var(--border-hairline)]">
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-hairline)]/80 px-5 py-4 sm:px-7 sm:py-5">
+      <div className="animate-fade-up relative z-10 flex max-h-[86svh] w-full max-w-xl flex-col overflow-hidden rounded-[12px] border border-[var(--border-ticket)] bg-[var(--surface-card-solid)] shadow-[0_20px_48px_-24px_rgba(6,17,31,0.5)]">
+        <div aria-hidden="true" className="bp-airmail-stripe w-full shrink-0" />
+
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4 sm:px-7 sm:py-5">
           <div>
-            <p className="font-editorial-meta text-[9.5px] font-medium tracking-[0.26em] text-[var(--ink-muted)]">
-              NOTICE &amp; GUIDE · 05.15
+            <p className="font-editorial-meta text-[9.5px] font-medium tracking-[0.24em] text-[var(--accent-primary)] uppercase">
+              FLIGHT YP-0515 · NOTICE &amp; GUIDE
             </p>
             <h2
               id="disclaimer-modal-title"
@@ -61,14 +63,14 @@ export function DisclaimerModal({ open, lang, onClose }: DisclaimerModalProps) {
             type="button"
             onClick={onClose}
             aria-label={t.closeAria}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card-solid)]/75 text-[var(--ink-secondary)] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="font-system-prose min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-          <div className="divide-y divide-[var(--border-hairline)]/65">
+        <div className="font-system-prose subtle-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
+          <div className="divide-y divide-[var(--border-hairline)]">
             {t.disclaimerSections.map((section) => (
               <section key={section.heading} className="py-4 first:pt-0 last:pb-0">
                 <h3 className="text-[13.5px] font-medium tracking-[0.03em] text-[var(--ink-primary)] sm:text-[14px]">
@@ -82,14 +84,14 @@ export function DisclaimerModal({ open, lang, onClose }: DisclaimerModalProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border-hairline)]/80 bg-[var(--surface-soft)]/55 px-5 py-3.5 sm:px-7">
-          <span className="font-editorial-num text-[11.5px] tracking-[0.18em] text-[var(--ink-muted)]">
-            05.15 · yoppi0515.eu.cc
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--surface-soft)] px-5 py-3.5 sm:px-7">
+          <span className="font-editorial-num text-[11.5px] tracking-[0.16em] text-[var(--ink-muted)]">
+            FLIGHT YP-0515 · yoppi0515.eu.cc
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="extruded-btn-3d inline-flex min-h-[36px] items-center justify-center rounded-full border border-[var(--border-accent)]/55 bg-[var(--surface-card-solid)] px-5 text-[11.5px] font-medium tracking-[0.08em] text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+            className="inline-flex min-h-[36px] items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card-solid)] px-5 text-[11.5px] font-medium tracking-[0.08em] text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
           >
             {t.cardCloseBtn}
           </button>

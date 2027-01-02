@@ -108,33 +108,14 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
     }
   };
 
-  // Strict zero backdrop-blur / backdrop-filter to avoid mobile GPU tile tearing.
+  // Strict zero backdrop-blur / filter: blur to keep scrolling silky at 60fps.
   const surfaceClass = isCelebration
-    ? 'theme-twilight-3d border-[#7CC8E8]/42 border-t-[#C9EEFA]/62 text-[#EBF6FC] hover:border-[#A5DCF2]/78'
-    : theme === 'valigia'
-      ? 'border-[#8C7B68]/32 border-t-[#FFFDF8] text-[#2A2F35] hover:border-[#3D6E8F]/68'
-      : 'border-[#147FA8]/28 border-t-white text-[#0F2638] hover:border-[#147FA8]/68';
-
-  const pillBackgroundStyle = {
-    bottom: 'max(1rem, env(safe-area-inset-bottom))',
-    backgroundImage: isCelebration
-      ? 'linear-gradient(180deg, rgba(28, 60, 98, 0.92) 0%, rgba(12, 30, 54, 0.94) 100%)'
-      : theme === 'valigia'
-        ? 'linear-gradient(180deg, rgba(255, 254, 250, 0.97) 0%, rgba(242, 236, 224, 0.94) 100%)'
-        : 'linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(226, 244, 252, 0.93) 100%)',
-  };
-
-  const specularRimStyle = {
-    background: isCelebration
-      ? 'linear-gradient(90deg, transparent 0%, rgba(214, 244, 255, 0.64) 50%, transparent 100%)'
-      : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.96) 50%, transparent 100%)',
-  };
+    ? 'border-[#7CC8E8]/40 bg-[#0C1F36] text-[#EEF6FC] hover:border-[#7CC8E8]'
+    : 'border-[var(--border-ticket)] bg-[var(--surface-card-solid)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]';
 
   const barColorClass = isCelebration
     ? 'bg-[#7CC8E8]'
-    : theme === 'valigia'
-      ? 'bg-[#3D6E8F]'
-      : 'bg-[#147FA8]';
+    : 'bg-[var(--accent-primary)]';
 
   return (
     <>
@@ -149,39 +130,34 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
       <button
         id="sound-toggle-btn"
         type="button"
+        data-theme-mode={theme}
         onClick={() => {
           void handleToggle();
         }}
         aria-pressed={playing}
         aria-label={playing ? t.soundPauseAria : t.soundPlayAria}
-        className={`extruded-btn-3d fixed right-4 z-40 inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 sm:right-6 ${surfaceClass}`}
-        style={pillBackgroundStyle}
+        className={`fixed right-3.5 z-40 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 shadow-[0_6px_18px_-12px_rgba(8,22,38,0.38)] transition-colors duration-200 active:scale-[0.98] sm:right-6 sm:min-h-[38px] sm:gap-2 sm:px-3.5 ${surfaceClass}`}
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-3 top-[1px] h-px rounded-full"
-          style={specularRimStyle}
-        />
-
         <span aria-hidden="true" className="flex h-3 items-end gap-[2.5px]">
           <span
-            className={`w-[1.5px] rounded-full transition-all duration-300 ${barColorClass} ${
+            className={`w-[1.5px] rounded-full transition-transform duration-200 ${barColorClass} ${
               playing ? 'sound-bar-1 h-full' : 'h-[5px] opacity-65'
             }`}
           />
           <span
-            className={`w-[1.5px] rounded-full transition-all duration-300 ${barColorClass} ${
+            className={`w-[1.5px] rounded-full transition-transform duration-200 ${barColorClass} ${
               playing ? 'sound-bar-2 h-full' : 'h-[8px] opacity-80'
             }`}
           />
           <span
-            className={`w-[1.5px] rounded-full transition-all duration-300 ${barColorClass} ${
+            className={`w-[1.5px] rounded-full transition-transform duration-200 ${barColorClass} ${
               playing ? 'sound-bar-3 h-full' : 'h-[5px] opacity-65'
             }`}
           />
         </span>
 
-        <span className="font-editorial-meta text-[10px] font-medium tracking-[0.16em] whitespace-nowrap">
+        <span className="font-editorial-meta whitespace-nowrap text-[9.5px] font-medium tracking-[0.14em] sm:text-[10px] sm:tracking-[0.16em]">
           {playing ? t.soundOnLabel : t.soundOffLabel}
         </span>
       </button>
