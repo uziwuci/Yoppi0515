@@ -41,16 +41,52 @@ export function Header({
 
   // No backdrop-blur anywhere here to avoid Android Chrome GPU tile tearing over Hero Canvas.
   const surfaceClass = useDarkSurface
-    ? 'border-b border-white/12 bg-[#091526]/92 text-[#EFF7FB]'
+    ? 'theme-twilight-3d border-b border-[#A5DCF2]/18 text-[#EFF7FB] shadow-[0_6px_22px_-16px_rgba(0,0,0,0.72),inset_0_-1px_0_rgba(124,200,232,0.12)]'
     : theme === 'valigia'
-      ? 'border-b border-[#8C7B68]/18 bg-[#FAF7F0]/95 text-[#22272D]'
-      : 'border-b border-[#147FA8]/14 bg-[#EAF6FA]/94 text-[#0C2A40]';
+      ? 'border-b border-[#8C7B68]/20 text-[#22272D] shadow-[0_6px_20px_-16px_rgba(48,38,28,0.22),inset_0_-1px_0_rgba(255,253,248,0.9)]'
+      : 'border-b border-[#147FA8]/16 text-[#0C2A40] shadow-[0_6px_20px_-16px_rgba(12,62,92,0.2),inset_0_-1px_0_rgba(255,255,255,0.88)]';
+
+  const headerBackgroundStyle = {
+    backgroundImage: useDarkSurface
+      ? 'linear-gradient(180deg, rgba(9, 21, 38, 0.96) 0%, rgba(11, 27, 48, 0.92) 100%)'
+      : theme === 'valigia'
+        ? 'linear-gradient(180deg, rgba(251, 248, 242, 0.97) 0%, rgba(247, 243, 234, 0.94) 100%)'
+        : 'linear-gradient(180deg, rgba(235, 247, 252, 0.96) 0%, rgba(226, 243, 250, 0.92) 100%)',
+  };
+
+  const navCapsuleClass = useDarkSurface
+    ? 'border-[#A5DCF2]/28 border-t-[#D8F3FF]/45 shadow-[0_2.5px_0_0_rgba(5,14,28,0.72),0_10px_22px_-12px_rgba(2,8,20,0.72),inset_0_1px_0_rgba(206,240,255,0.34),inset_0_-1px_0_rgba(124,200,232,0.14)]'
+    : theme === 'valigia'
+      ? 'border-[#8C7B68]/26 border-t-[#FFFDF8] shadow-[0_2.5px_0_0_rgba(110,96,134,0.2),0_10px_20px_-14px_rgba(48,38,28,0.24),inset_0_1px_0_rgba(255,255,255,0.96),inset_0_-1px_0_rgba(140,123,104,0.12)]'
+      : 'border-[#147FA8]/24 border-t-white shadow-[0_2.5px_0_0_rgba(14,96,128,0.22),0_10px_20px_-14px_rgba(12,62,92,0.22),inset_0_1px_0_rgba(255,255,255,0.98),inset_0_-1px_0_rgba(20,127,168,0.12)]';
+
+  const navCapsuleStyle = {
+    backgroundImage: useDarkSurface
+      ? 'linear-gradient(180deg, rgba(32, 66, 108, 0.78) 0%, rgba(15, 35, 64, 0.86) 100%)'
+      : theme === 'valigia'
+        ? 'linear-gradient(180deg, rgba(255, 254, 250, 0.96) 0%, rgba(242, 237, 226, 0.92) 100%)'
+        : 'linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(226, 244, 252, 0.91) 100%)',
+  };
 
   const pillClass = useDarkSurface
-    ? 'border-white/22 bg-white/10 text-[#EFF7FB] hover:border-[#7CC8E8]/60 hover:bg-white/15'
+    ? 'border-[#A5DCF2]/32 border-t-[#D8F3FF]/52 text-[#EFF7FB] hover:border-[#9ADAF4]/70'
     : theme === 'valigia'
-      ? 'border-[#8C7B68]/24 bg-white/85 text-[#22272D] hover:border-[#3D6E8F]'
-      : 'border-[#147FA8]/22 bg-white/85 text-[#0C2A40] hover:border-[#147FA8]';
+      ? 'border-[#8C7B68]/28 border-t-[#FFFDF8] text-[#22272D] hover:border-[#3D6E8F]/65'
+      : 'border-[#147FA8]/26 border-t-white text-[#0C2A40] hover:border-[#147FA8]/70';
+
+  const pillStyle = {
+    backgroundImage: useDarkSurface
+      ? 'linear-gradient(180deg, rgba(30, 62, 102, 0.84) 0%, rgba(14, 33, 60, 0.9) 100%)'
+      : theme === 'valigia'
+        ? 'linear-gradient(180deg, rgba(255, 254, 250, 0.97) 0%, rgba(242, 236, 225, 0.93) 100%)'
+        : 'linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(225, 244, 252, 0.92) 100%)',
+  };
+
+  const specularRimStyle = {
+    background: useDarkSurface
+      ? 'linear-gradient(90deg, transparent 0%, rgba(214, 244, 255, 0.62) 50%, transparent 100%)'
+      : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.96) 50%, transparent 100%)',
+  };
 
   const navLinkClass = useDarkSurface
     ? 'text-[#C8DEEB] hover:text-white'
@@ -59,6 +95,7 @@ export function Header({
   return (
     <header
       className={`fixed inset-x-0 z-40 transition-colors duration-500 ${topOffsetClass} ${surfaceClass}`}
+      style={headerBackgroundStyle}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         {/* Left: Editorial Wordmark */}
@@ -81,42 +118,60 @@ export function Header({
           </span>
         </a>
 
-        {/* Center: Subtle Anchor Nav (Desktop) */}
-        <nav aria-label="Section navigation" className="hidden items-center gap-8 md:flex">
+        {/* Center: 3D Thick-Glass Beveled Anchor Nav Capsule (Desktop) */}
+        <nav
+          aria-label="Section navigation"
+          className={`relative hidden items-center gap-7 rounded-full border px-6 py-2 transition-colors duration-300 md:flex ${navCapsuleClass}`}
+          style={navCapsuleStyle}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-5 top-[1px] h-px rounded-full"
+            style={specularRimStyle}
+          />
           <a
             href="#discography"
-            className={`font-editorial-meta text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
+            className={`font-editorial-meta whitespace-nowrap text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
           >
             {t.navDiscography}
           </a>
           <a
             href="#journey"
-            className={`font-editorial-meta text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
+            className={`font-editorial-meta whitespace-nowrap text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
           >
             {t.navJournal}
           </a>
           <a
             href="#wishes"
-            className={`font-editorial-meta text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
+            className={`font-editorial-meta whitespace-nowrap text-[11px] font-medium tracking-[0.22em] transition-colors ${navLinkClass}`}
           >
             {t.navWishes}
           </a>
         </nav>
 
-        {/* Right: Atmosphere & Language Switches */}
+        {/* Right: Atmosphere & Language 3D Beveled Glass Switches */}
         <div className="flex shrink-0 items-center gap-2">
           <button
             id="theme-toggle-btn"
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'fluctus' ? 'Switch to la valigia theme' : 'Switch to Fluctus theme'}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium tracking-[0.06em] transition-colors sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
+            style={pillStyle}
+            className={`extruded-btn-3d relative inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium tracking-[0.06em] sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-3 top-[1px] h-px rounded-full"
+              style={specularRimStyle}
+            />
             <Layers className="h-3.5 w-3.5 shrink-0 opacity-80" strokeWidth={1.5} />
             <span
-              className="h-2 w-2 shrink-0 rounded-full border border-black/10"
+              className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
               style={{
-                backgroundColor: theme === 'fluctus' ? '#7CC8E8' : '#D6CCE8',
+                background:
+                  theme === 'fluctus'
+                    ? 'radial-gradient(circle at 34% 28%, #FFFFFF 0%, #8FD5F2 48%, #1C7CA3 100%)'
+                    : 'radial-gradient(circle at 34% 28%, #FFFFFF 0%, #DFD5EE 50%, #8E7BAE 100%)',
               }}
             />
             <span
@@ -133,8 +188,14 @@ export function Header({
             type="button"
             onClick={onToggleLang}
             aria-label="Toggle Japanese / Chinese"
-            className={`font-editorial-meta inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.12em] transition-colors sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
+            style={pillStyle}
+            className={`extruded-btn-3d font-editorial-meta relative inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.12em] sm:min-h-[38px] sm:px-3.5 ${pillClass}`}
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-3 top-[1px] h-px rounded-full"
+              style={specularRimStyle}
+            />
             <Globe className="h-3.5 w-3.5 shrink-0 opacity-80" strokeWidth={1.5} />
             <span>
               <span className={lang === 'ja' ? 'opacity-100' : 'opacity-45'}>JP</span>

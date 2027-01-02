@@ -6,6 +6,7 @@ import type { AlbumMetaEntry, AlbumMetaMap, Lang, ThemeMode } from '../types';
 import { AlbumArtwork } from './AlbumArtwork';
 import { ChapterEyebrow } from './EditorialChrome';
 import { RevealSection } from './RevealSection';
+import { useTilt3D } from '../hooks/useTilt3D';
 
 interface DiscographyShowcaseProps {
   lang: Lang;
@@ -161,7 +162,29 @@ function AlbumCard({
   const [discOut, setDiscOut] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(false);
   const [hoverSuppressed, setHoverSuppressed] = useState(false);
+  const tilt = useTilt3D<HTMLDivElement>({
+    maxTilt: 8,
+    touchTilt: 5,
+    pressScale: 0.99,
+  });
   const t = COPY[lang];
+  const isFluctus = album.id === 'fluctus';
+
+  const spineGradient = isFluctus
+    ? 'linear-gradient(90deg, rgba(208, 236, 248, 0.86) 0%, rgba(255, 255, 255, 0.95) 26%, rgba(196, 229, 244, 0.74) 56%, rgba(246, 213, 216, 0.68) 84%, rgba(255, 255, 255, 0.92) 100%)'
+    : 'linear-gradient(90deg, rgba(224, 218, 236, 0.86) 0%, rgba(255, 253, 248, 0.96) 26%, rgba(220, 212, 200, 0.76) 56%, rgba(214, 204, 232, 0.72) 84%, rgba(255, 253, 248, 0.93) 100%)';
+
+  const topEdgeGradient = isFluctus
+    ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(218, 240, 250, 0.82) 55%, rgba(246, 213, 216, 0.56) 100%)'
+    : 'linear-gradient(180deg, rgba(255, 253, 248, 0.96) 0%, rgba(232, 224, 242, 0.8) 55%, rgba(218, 208, 194, 0.6) 100%)';
+
+  const bottomEdgeGradient = isFluctus
+    ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(198, 230, 244, 0.78) 48%, rgba(154, 196, 216, 0.64) 100%)'
+    : 'linear-gradient(180deg, rgba(255, 253, 248, 0.9) 0%, rgba(218, 210, 232, 0.78) 48%, rgba(182, 172, 194, 0.64) 100%)';
+
+  const trayGradient = isFluctus
+    ? 'linear-gradient(138deg, rgba(255, 255, 255, 0.88) 0%, rgba(226, 244, 251, 0.78) 52%, rgba(249, 232, 236, 0.76) 100%)'
+    : 'linear-gradient(138deg, rgba(255, 253, 248, 0.9) 0%, rgba(241, 236, 228, 0.8) 52%, rgba(230, 222, 240, 0.78) 100%)';
 
   const handleCoverClick = () => {
     setDiscOut((prev) => {
@@ -197,67 +220,286 @@ function AlbumCard({
           <span className="tracking-[0.14em]">{album.catalogNo}</span>
         </div>
 
-        {/* Record Sleeve + Sliding Vinyl Stage (explicit React toggle + @media (hover: hover)) */}
-        <button
-          id={`album-cover-${album.id}`}
-          type="button"
-          onClick={handleCoverClick}
-          onPointerLeave={() => setHoverSuppressed(false)}
-          data-disc-out={discOut ? 'true' : 'false'}
-          data-hover-suppressed={hoverSuppressed ? 'true' : 'false'}
-          aria-expanded={discOut}
-          aria-label={`${album.title} — ${t.albumThemeHint}`}
-          className="album-stage relative mx-auto mb-3 flex w-full max-w-[340px] cursor-pointer items-center justify-start text-left transition-transform duration-200 active:scale-[0.985] focus-visible:outline-offset-4 sm:mx-0"
-        >
-          <div className="relative aspect-square w-[74%] sm:w-[72%]">
-            {/* Sliding Vinyl Disc with Micro-Grooves & Custom Center Label */}
+        {/* 3D Physical CD Jewel Case Stage (explicit React toggle + @media (hover: hover)) */}
+        <div className="perspective-mid mx-auto mb-5 w-full max-w-[360px] pt-2 pb-1 sm:mx-0">
+          <div
+            ref={tilt.ref}
+            style={tilt.style}
+            {...tilt.handlers}
+            className={`tilt-3d-plane preserve-3d ${tilt.isInteracting ? '' : 'animate-float-3d-subtle'}`}
+          >
             <div
-              aria-hidden="true"
-              className={`album-vinyl absolute top-1/2 left-[18%] aspect-square w-[94%] overflow-hidden rounded-full ${
-                album.id === 'valigia' ? 'vinyl-disc-valigia' : 'vinyl-disc'
-              }`}
+              className="preserve-3d"
+              style={{ transform: 'rotateY(6deg) rotateX(1.5deg)' }}
             >
-              {/* Spinning grooves + printed center label */}
-              <div className="album-vinyl-spin flex h-full w-full items-center justify-center rounded-full">
-                <VinylCenterLabel album={album} />
-              </div>
+              <button
+                id={`album-cover-${album.id}`}
+                type="button"
+                onClick={handleCoverClick}
+                onPointerLeave={() => setHoverSuppressed(false)}
+                data-disc-out={discOut ? 'true' : 'false'}
+                data-hover-suppressed={hoverSuppressed ? 'true' : 'false'}
+                aria-expanded={discOut}
+                aria-label={`${album.title} — ${t.albumThemeHint}`}
+                className="album-stage preserve-3d relative flex w-full cursor-pointer items-center justify-start text-left focus-visible:outline-offset-4"
+              >
+                <div className="preserve-3d relative ml-[14px] aspect-square w-[64%] sm:ml-[18px] sm:w-[68%]">
+                  {/* Soft ambient contact shadow beneath floating jewel case */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-[8%] -bottom-[9%] left-[-6%] z-0 h-[22%] rounded-full"
+                    style={{
+                      transform: 'translateZ(-24px) rotateX(74deg)',
+                      background: isFluctus
+                        ? 'radial-gradient(ellipse at center, rgba(15, 56, 82, 0.24) 0%, rgba(20, 127, 168, 0.08) 48%, transparent 74%)'
+                        : 'radial-gradient(ellipse at center, rgba(48, 36, 28, 0.22) 0%, rgba(109, 91, 151, 0.08) 48%, transparent 74%)',
+                      filter: 'blur(9px)',
+                    }}
+                  />
 
-              {/* Anchored non-rotating diagonal light reflection */}
-              <div className="vinyl-specular-sheen pointer-events-none absolute inset-0 rounded-full" />
+                  {/* Back Translucent Acrylic Jewel Case Tray (depth Z = -15px) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-0"
+                    style={{ transform: 'translateZ(-15px)' }}
+                  >
+                    <div
+                      className="album-jacket relative h-full w-full overflow-hidden rounded-[3px] border"
+                      style={{
+                        background: trayGradient,
+                        borderColor: isFluctus
+                          ? 'rgba(180, 218, 236, 0.72)'
+                          : 'rgba(198, 188, 212, 0.72)',
+                        boxShadow:
+                          'var(--shadow-record), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+                      }}
+                    >
+                      {/* Molded left tray grip ribs visible behind acrylic */}
+                      <span
+                        className="absolute inset-y-0 left-0 w-[12px] border-r"
+                        style={{
+                          borderColor: isFluctus
+                            ? 'rgba(20, 127, 168, 0.14)'
+                            : 'rgba(96, 82, 128, 0.16)',
+                          background: isFluctus
+                            ? 'repeating-linear-gradient(180deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 2px, rgba(20,127,168,0.06) 2px, rgba(20,127,168,0.06) 4px)'
+                            : 'repeating-linear-gradient(180deg, rgba(255,253,248,0.55) 0px, rgba(255,253,248,0.55) 2px, rgba(96,82,128,0.07) 2px, rgba(96,82,128,0.07) 4px)',
+                        }}
+                      />
+                      {/* Subtle recessed disc hub ring */}
+                      <span
+                        className="absolute top-1/2 left-[52%] h-[42%] w-[42%] -translate-x-1/2 -translate-y-1/2 rounded-full border"
+                        style={{
+                          borderColor: isFluctus
+                            ? 'rgba(20, 127, 168, 0.14)'
+                            : 'rgba(96, 82, 128, 0.14)',
+                        }}
+                      />
+                    </div>
+                  </div>
 
-              {/* Physical spindle hole */}
-              <span className="absolute top-1/2 left-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/15 bg-[var(--surface-page)]" />
-            </div>
+                  {/* Sliding 3D Vinyl/CD Disc recessed behind front acrylic lid (depth Z = -8px) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-10"
+                    style={{ transform: 'translateZ(-8px)' }}
+                  >
+                    <div
+                      className={`album-vinyl absolute top-1/2 left-[18%] aspect-square w-[94%] overflow-hidden rounded-full ${
+                        isFluctus ? 'vinyl-disc' : 'vinyl-disc-valigia'
+                      }`}
+                    >
+                      {/* Spinning grooves + printed center label */}
+                      <div className="album-vinyl-spin flex h-full w-full items-center justify-center rounded-full">
+                        <VinylCenterLabel album={album} />
+                      </div>
 
-            {/* Album Cover Jacket with subtle cardboard edge thickness, spine crease & cellophane sheen */}
-            <div
-              className="album-jacket sleeve-jacket-craft relative z-10 h-full w-full overflow-hidden rounded-[2px] border bg-white"
-              style={{
-                borderColor: album.id === 'fluctus' ? '#F6D5D8' : 'rgba(64,52,38,0.18)',
-              }}
-            >
-              <AlbumArtwork
-                albumId={album.id}
-                title={album.title}
-                catalogNo={album.catalogNo}
-                year={album.year}
-                artworkUrl={meta.artworkUrl}
-                size="lg"
-                imgClassName="album-cover-img transition-transform duration-700"
-              />
-              {/* Spine fold shadow & ridge */}
-              <span
-                aria-hidden="true"
-                className="sleeve-spine-crease pointer-events-none absolute inset-0"
-              />
-              {/* Subtle diagonal cellophane luster */}
-              <span
-                aria-hidden="true"
-                className="sleeve-poly-sheen pointer-events-none absolute inset-0"
-              />
+                      {/* Anchored non-rotating diagonal light reflection */}
+                      <div className="vinyl-specular-sheen pointer-events-none absolute inset-0 rounded-full" />
+
+                      {/* Subtle iridescent metallic conic sheen */}
+                      <div
+                        className="pointer-events-none absolute inset-0 rounded-full opacity-55 mix-blend-screen"
+                        style={{
+                          background: isFluctus
+                            ? 'conic-gradient(from 142deg at 50% 50%, transparent 0deg, rgba(168, 228, 250, 0.34) 22deg, rgba(255, 255, 255, 0.22) 38deg, rgba(246, 213, 216, 0.26) 54deg, transparent 84deg, transparent 188deg, rgba(168, 228, 250, 0.26) 216deg, rgba(255, 255, 255, 0.18) 232deg, transparent 262deg)'
+                            : 'conic-gradient(from 138deg at 50% 50%, transparent 0deg, rgba(214, 204, 232, 0.34) 22deg, rgba(255, 250, 240, 0.24) 38deg, rgba(168, 204, 226, 0.22) 54deg, transparent 84deg, transparent 188deg, rgba(214, 204, 232, 0.26) 216deg, rgba(255, 250, 240, 0.18) 232deg, transparent 262deg)',
+                        }}
+                      />
+
+                      {/* Crisp outer polycarbonate rim highlight */}
+                      <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-white/25 ring-inset" />
+
+                      {/* Physical spindle hole */}
+                      <span className="absolute top-1/2 left-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/20 bg-[var(--surface-page)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]" />
+                    </div>
+                  </div>
+
+                  {/* Front 3D Acrylic Lid + Extruded Left Spine + Top/Bottom Edge Lips (depth Z = 0) */}
+                  <div className="album-jacket preserve-3d relative z-20 h-full w-full">
+                    {/* Left 3D transparent acrylic spine face */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 right-full bottom-0 flex w-[16px] flex-col items-center justify-between overflow-hidden rounded-l-[2px] border-y border-l sm:w-[18px]"
+                      style={{
+                        transformOrigin: 'right center',
+                        transform: 'rotateY(-68deg)',
+                        background: spineGradient,
+                        borderColor: isFluctus
+                          ? 'rgba(255, 255, 255, 0.86)'
+                          : 'rgba(232, 224, 242, 0.88)',
+                        boxShadow: isFluctus
+                          ? 'inset -1px 0 0 rgba(20, 127, 168, 0.2), inset 1px 0 0 rgba(255, 255, 255, 0.92), -3px 0 10px -4px rgba(15, 38, 56, 0.22)'
+                          : 'inset -1px 0 0 rgba(96, 82, 128, 0.2), inset 1px 0 0 rgba(255, 253, 248, 0.94), -3px 0 10px -4px rgba(48, 38, 28, 0.2)',
+                      }}
+                    >
+                      {/* Subtle vertical polycarbonate plastic ribs */}
+                      <span
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            'repeating-linear-gradient(90deg, rgba(255,255,255,0.42) 0px, rgba(255,255,255,0.42) 1px, transparent 1px, transparent 3px, rgba(15,38,56,0.06) 3px, rgba(15,38,56,0.06) 4px)',
+                        }}
+                      />
+                      {/* Top molded acrylic hinge ticks */}
+                      <span className="relative z-10 mt-1.5 flex w-full flex-col items-center gap-[2px] px-[2px]">
+                        <span className="h-[1.5px] w-full rounded-full bg-white/90 shadow-[0_1px_0_rgba(15,38,56,0.14)]" />
+                        <span className="h-[1.5px] w-[78%] rounded-full bg-white/70 shadow-[0_1px_0_rgba(15,38,56,0.12)]" />
+                        <span className="h-[1px] w-full bg-[rgba(15,38,56,0.12)]" />
+                      </span>
+                      {/* Micro rotated catalogNo along the spine */}
+                      <span
+                        className="font-editorial-meta relative z-10 rotate-180 text-[7px] font-medium tracking-[0.22em] whitespace-nowrap opacity-85 select-none sm:text-[7.5px]"
+                        style={{
+                          writingMode: 'vertical-rl',
+                          color: isFluctus ? '#1D526B' : '#4E4759',
+                        }}
+                      >
+                        {album.catalogNo}
+                      </span>
+                      {/* Bottom molded acrylic hinge ticks */}
+                      <span className="relative z-10 mb-1.5 flex w-full flex-col items-center gap-[2px] px-[2px]">
+                        <span className="h-[1px] w-full bg-[rgba(15,38,56,0.12)]" />
+                        <span className="h-[1.5px] w-[78%] rounded-full bg-white/70 shadow-[0_1px_0_rgba(15,38,56,0.12)]" />
+                        <span className="h-[1.5px] w-full rounded-full bg-white/90 shadow-[0_1px_0_rgba(15,38,56,0.14)]" />
+                      </span>
+                    </span>
+
+                    {/* Subtle extruded top acrylic edge lip */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-0 bottom-full left-0 h-[15px] rounded-t-[2px] border-x border-t"
+                      style={{
+                        transformOrigin: 'bottom center',
+                        transform: 'rotateX(76deg)',
+                        background: topEdgeGradient,
+                        borderColor: isFluctus
+                          ? 'rgba(255, 255, 255, 0.88)'
+                          : 'rgba(235, 228, 244, 0.88)',
+                        boxShadow:
+                          'inset 0 -1px 0 rgba(15,38,56,0.12), inset 0 1px 0 rgba(255,255,255,0.95)',
+                      }}
+                    />
+
+                    {/* Subtle extruded bottom acrylic edge lip */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-full right-0 left-0 h-[15px] rounded-b-[2px] border-x border-b"
+                      style={{
+                        transformOrigin: 'top center',
+                        transform: 'rotateX(-74deg)',
+                        background: bottomEdgeGradient,
+                        borderColor: isFluctus
+                          ? 'rgba(192, 224, 240, 0.82)'
+                          : 'rgba(206, 198, 222, 0.82)',
+                        boxShadow: isFluctus
+                          ? 'inset 0 1px 0 rgba(255,255,255,0.88), inset 0 -1px 0 rgba(20,127,168,0.2)'
+                          : 'inset 0 1px 0 rgba(255,253,248,0.9), inset 0 -1px 0 rgba(96,82,128,0.22)',
+                      }}
+                    />
+
+                    {/* Rounded front acrylic cover lid (clips artwork + sheen + live glare) */}
+                    <div
+                      className="relative h-full w-full overflow-hidden rounded-[3px] border bg-white/95"
+                      style={{
+                        borderColor: isFluctus
+                          ? 'rgba(246, 213, 216, 0.94)'
+                          : 'rgba(198, 186, 218, 0.72)',
+                        boxShadow: isFluctus
+                          ? 'inset 0 1px 0 rgba(255,255,255,0.95), inset 1.5px 0 0 rgba(255,255,255,0.88), inset -1px 0 0 rgba(255,255,255,0.68), inset 0 -1px 0 rgba(20,127,168,0.16), 0 10px 26px -14px rgba(15,38,56,0.28)'
+                          : 'inset 0 1px 0 rgba(255,253,248,0.96), inset 1.5px 0 0 rgba(255,253,248,0.9), inset -1px 0 0 rgba(255,253,248,0.7), inset 0 -1px 0 rgba(96,82,128,0.16), 0 10px 26px -14px rgba(48,38,28,0.26)',
+                      }}
+                    >
+                      <AlbumArtwork
+                        albumId={album.id}
+                        title={album.title}
+                        catalogNo={album.catalogNo}
+                        year={album.year}
+                        artworkUrl={meta.artworkUrl}
+                        size="lg"
+                        imgClassName="album-cover-img transition-transform duration-700"
+                      />
+
+                      {/* Spine fold shadow & clear hinge ridge */}
+                      <span
+                        aria-hidden="true"
+                        className="sleeve-spine-crease pointer-events-none absolute inset-0 z-20"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-[6px] z-20 w-px bg-white/55 sm:left-[7px]"
+                      />
+
+                      {/* Glossy diagonal polycarbonate lid specular sheen */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20"
+                        style={{
+                          background:
+                            'linear-gradient(124deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.11) 18%, rgba(255,255,255,0) 36%, rgba(255,255,255,0.03) 56%, rgba(255,255,255,0.16) 72%, rgba(255,255,255,0.02) 86%, rgba(255,255,255,0) 100%)',
+                        }}
+                      />
+
+                      {/* Live pointer/touch 3D specular glare */}
+                      <span
+                        aria-hidden="true"
+                        className="surface-glare-3d z-20"
+                      />
+
+                      {/* Crisp molded acrylic top/bottom tray clasp ticks */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-[24%] z-30 h-[5px] w-[15px] rounded-b-[2px] border-x border-b border-white/80 bg-gradient-to-b from-white/80 to-white/35 shadow-[0_1px_1.5px_rgba(15,38,56,0.18)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 right-[20%] z-30 h-[5px] w-[15px] rounded-b-[2px] border-x border-b border-white/80 bg-gradient-to-b from-white/80 to-white/35 shadow-[0_1px_1.5px_rgba(15,38,56,0.18)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 left-[24%] z-30 h-[5px] w-[15px] rounded-t-[2px] border-x border-t border-white/80 bg-gradient-to-t from-white/80 to-white/35 shadow-[0_-1px_1.5px_rgba(15,38,56,0.18)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-[20%] bottom-0 z-30 h-[5px] w-[15px] rounded-t-[2px] border-x border-t border-white/80 bg-gradient-to-t from-white/80 to-white/35 shadow-[0_-1px_1.5px_rgba(15,38,56,0.18)]"
+                      />
+
+                      {/* Right-edge molded clear tray latch nubs */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-[20%] right-0 z-30 h-[14px] w-[3px] rounded-l-[1.5px] border-y border-l border-white/70 bg-white/40 shadow-[-1px_0_1.5px_rgba(15,38,56,0.14)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-0 bottom-[20%] z-30 h-[14px] w-[3px] rounded-l-[1.5px] border-y border-l border-white/70 bg-white/40 shadow-[-1px_0_1.5px_rgba(15,38,56,0.14)]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
-        </button>
+        </div>
 
         <p className="mb-6 text-center text-[11px] tracking-[0.06em] text-[var(--ink-muted)] sm:text-left">
           {t.albumThemeHint}

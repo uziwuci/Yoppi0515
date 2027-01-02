@@ -108,12 +108,27 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
     }
   };
 
-  // Strict zero backdrop-blur / filter: blur to avoid mobile GPU tile tearing.
+  // Strict zero backdrop-blur / backdrop-filter to avoid mobile GPU tile tearing.
   const surfaceClass = isCelebration
-    ? 'border-[#7CC8E8]/35 bg-[#0C1E36]/92 text-[#EBF6FC] hover:border-[#7CC8E8]/70'
+    ? 'theme-twilight-3d border-[#7CC8E8]/42 border-t-[#C9EEFA]/62 text-[#EBF6FC] hover:border-[#A5DCF2]/78'
     : theme === 'valigia'
-      ? 'border-[#8C7B68]/28 bg-[#FFFDF8]/94 text-[#2A2F35] hover:border-[#3D6E8F]/60'
-      : 'border-[#147FA8]/24 bg-[#FFFFFF]/92 text-[#0F2638] hover:border-[#147FA8]/60';
+      ? 'border-[#8C7B68]/32 border-t-[#FFFDF8] text-[#2A2F35] hover:border-[#3D6E8F]/68'
+      : 'border-[#147FA8]/28 border-t-white text-[#0F2638] hover:border-[#147FA8]/68';
+
+  const pillBackgroundStyle = {
+    bottom: 'max(1rem, env(safe-area-inset-bottom))',
+    backgroundImage: isCelebration
+      ? 'linear-gradient(180deg, rgba(28, 60, 98, 0.92) 0%, rgba(12, 30, 54, 0.94) 100%)'
+      : theme === 'valigia'
+        ? 'linear-gradient(180deg, rgba(255, 254, 250, 0.97) 0%, rgba(242, 236, 224, 0.94) 100%)'
+        : 'linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(226, 244, 252, 0.93) 100%)',
+  };
+
+  const specularRimStyle = {
+    background: isCelebration
+      ? 'linear-gradient(90deg, transparent 0%, rgba(214, 244, 255, 0.64) 50%, transparent 100%)'
+      : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.96) 50%, transparent 100%)',
+  };
 
   const barColorClass = isCelebration
     ? 'bg-[#7CC8E8]'
@@ -139,9 +154,15 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
         }}
         aria-pressed={playing}
         aria-label={playing ? t.soundPauseAria : t.soundPlayAria}
-        className={`fixed right-4 z-40 inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 shadow-[0_8px_22px_-12px_rgba(12,34,52,0.28)] transition-colors duration-300 active:scale-[0.98] sm:right-6 ${surfaceClass}`}
-        style={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        className={`extruded-btn-3d fixed right-4 z-40 inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 sm:right-6 ${surfaceClass}`}
+        style={pillBackgroundStyle}
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 top-[1px] h-px rounded-full"
+          style={specularRimStyle}
+        />
+
         <span aria-hidden="true" className="flex h-3 items-end gap-[2.5px]">
           <span
             className={`w-[1.5px] rounded-full transition-all duration-300 ${barColorClass} ${

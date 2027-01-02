@@ -79,7 +79,7 @@ export function WishWall({
             type="button"
             onClick={onOpenRandom}
             disabled={!hasUnlockedWishes}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-5 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-primary)] transition-all hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border-hairline)] disabled:hover:text-[var(--ink-primary)]"
+            className="extruded-btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-accent)]/55 bg-[var(--surface-card-solid)]/92 px-5 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border-accent)]/55 disabled:hover:text-[var(--ink-primary)]"
           >
             <Shuffle className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>{t.randomWishBtn}</span>
@@ -89,7 +89,7 @@ export function WishWall({
             id="write-wish-btn"
             type="button"
             onClick={onOpenWrite}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--ink-primary)] px-6 text-[12px] font-medium tracking-[0.1em] text-white transition-all hover:opacity-90 active:scale-[0.99]"
+            className="extruded-btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[var(--ink-primary)] px-6 text-[12px] font-medium tracking-[0.1em] text-white [--btn-3d-edge:rgba(8,20,32,0.58)] [--btn-3d-highlight:rgba(255,255,255,0.26)] hover:brightness-110"
           >
             <PenLine className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>{t.writeWishBtn}</span>
@@ -101,7 +101,7 @@ export function WishWall({
       <div
         role="tablist"
         aria-label="Filter wishes by card design"
-        className="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-1"
+        className="no-scrollbar mb-7 flex gap-2.5 overflow-x-auto px-0.5 pt-1 pb-3"
       >
         {FILTER_OPTIONS.map((opt) => {
           const active = selectedSkin === opt;
@@ -113,10 +113,10 @@ export function WishWall({
               type="button"
               aria-selected={active}
               onClick={() => onSelectSkin(opt)}
-              className={`min-h-[40px] shrink-0 rounded-full border px-4 text-[12px] font-medium tracking-[0.08em] transition-all ${
+              className={`extruded-btn-3d min-h-[40px] shrink-0 rounded-full border px-4 text-[12px] font-medium tracking-[0.08em] ${
                 active
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-sky-soft)] text-[var(--ink-primary)]'
-                  : 'border-[var(--border-hairline)] bg-transparent text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--ink-primary)]'
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-sky-soft)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-primary)]/18'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-card-solid)]/80 text-[var(--ink-secondary)] [--btn-3d-edge:var(--card-3d-edge)] hover:border-[var(--border-accent)] hover:bg-[var(--surface-card-solid)] hover:text-[var(--ink-primary)]'
               }`}
             >
               {label}
@@ -163,7 +163,7 @@ export function WishWall({
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-8 text-[12px] font-medium tracking-[0.12em] text-[var(--ink-primary)] transition-all hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-60"
+            className="extruded-btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-accent)]/55 bg-[var(--surface-card-solid)]/92 px-8 text-[12px] font-medium tracking-[0.12em] text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-60"
           >
             {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />}
             <span>{t.loadMoreBtn}</span>
