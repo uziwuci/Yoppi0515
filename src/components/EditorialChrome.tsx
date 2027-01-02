@@ -2,17 +2,11 @@ export function CrosshairMark({ className = '' }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 12 12"
-      className={`h-[11px] w-[11px] shrink-0 text-[var(--accent-primary)] opacity-65 ${className}`}
+      viewBox="0 0 11 11"
+      className={`h-[9px] w-[9px] shrink-0 text-[var(--accent-primary)] opacity-55 ${className}`}
       fill="none"
     >
-      <path
-        d="M6 0.75V3.4M6 8.6V11.25M0.75 6H3.4M8.6 6H11.25"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <circle cx="6" cy="6" r="1.7" stroke="currentColor" strokeWidth="0.9" />
+      <path d="M5.5 0V11M0 5.5H11" stroke="currentColor" strokeWidth="1" />
     </svg>
   );
 }
@@ -32,14 +26,14 @@ export function ChapterEyebrow({
     <div className={`flex items-center gap-3 ${className}`}>
       <span
         aria-hidden="true"
-        className={`h-px w-5 ${invert ? 'bg-[#7CC8E8]/65' : 'bg-[var(--accent-primary)] opacity-60'}`}
+        className={`h-px w-6 ${invert ? 'bg-[#7CC8E8]/60' : 'bg-[var(--accent-primary)] opacity-55'}`}
       />
       <p
         className={`font-editorial-meta flex items-center gap-2 text-[10.5px] font-medium tracking-[0.26em] uppercase sm:text-[11px] ${
           invert ? 'text-[#9BC6E0]' : 'text-[var(--accent-primary)]'
         }`}
       >
-        <span className="tracking-[0.18em] opacity-90">{index}</span>
+        <span className="tracking-[0.16em] opacity-90">{index}</span>
         <span aria-hidden="true" className="opacity-45">
           /
         </span>
@@ -64,17 +58,12 @@ export function EditorialDivider({
       <CrosshairMark />
       <span className="h-px flex-1 bg-[var(--border-hairline)]" />
       {label && (
-        <>
-          <span className="w-5 shrink-0 border-t border-dashed border-[var(--border-accent)] sm:w-9" />
-          <span className="font-editorial-meta shrink-0 px-1.5 text-[9.5px] font-medium tracking-[0.28em] text-[var(--ink-muted)] uppercase">
-            {label}
-          </span>
-          <span className="w-5 shrink-0 border-t border-dashed border-[var(--border-accent)] sm:w-9" />
-          <span className="h-px flex-1 bg-[var(--border-hairline)]" />
-        </>
+        <span className="font-editorial-meta shrink-0 px-2 text-[9.5px] tracking-[0.28em] text-[var(--ink-muted)] uppercase">
+          {label}
+        </span>
       )}
+      {label && <span className="h-px flex-1 bg-[var(--border-hairline)]" />}
       <CrosshairMark />
     </div>
   );
 }
-

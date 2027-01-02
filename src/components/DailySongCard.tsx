@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Disc3, Shuffle, Sparkles } from 'lucide-react';
 import type { AlbumMetaMap, Lang, ThemeMode } from '../types';
 import { COPY } from '../data/i18n';
@@ -14,82 +14,48 @@ interface DailySongCardProps {
   onSelectTheme: (mode: ThemeMode) => void;
 }
 
-const WAVE_PROFILES: readonly (readonly number[])[] = [
-  [2, 4, 6, 4, 8, 12, 8, 14, 10, 6, 12, 8, 10, 6, 4, 4, 2],
-  [2, 4, 8, 6, 4, 10, 14, 8, 12, 10, 6, 4, 8, 12, 6, 4, 2],
-  [2, 6, 4, 10, 6, 12, 10, 8, 14, 8, 12, 6, 4, 8, 6, 4, 2],
-];
-
-const BAR_WIDTHS = [1, 2, 1, 3, 2, 1, 2] as const;
-const BAR_GAPS = [1, 2, 1, 1, 3, 2, 1] as const;
-
-function buildBarcodeBars(seed: string): Array<{ x: number; w: number }> {
-  const bars: Array<{ x: number; w: number }> = [
-    { x: 0, w: 2 },
-    { x: 3, w: 1 },
-  ];
-  let x = 6;
-  let i = 0;
-
-  while (x < 101) {
-    const code = seed.charCodeAt(i % seed.length) + i * 7;
-    const w = BAR_WIDTHS[code % BAR_WIDTHS.length];
-    const g = BAR_GAPS[(code >> 2) % BAR_GAPS.length];
-    if (x + w > 101) break;
-    bars.push({ x, w });
-    x += w + g;
-    i += 1;
-  }
-
-  bars.push({ x: 103, w: 1 }, { x: 105, w: 2 });
-  return bars;
-}
-
 export function DailySongCard({ lang, theme, albumMeta, onSelectTheme }: DailySongCardProps) {
   const [todayIdx] = useState<number>(() => getDailySongIndex());
   const [currentIdx, setCurrentIdx] = useState<number>(todayIdx);
   const [flipping, setFlipping] = useState(false);
-  const flipTimerRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
   const t = COPY[lang];
-
-  useEffect(() => {
-    return () => {
-      if (flipTimerRef.current !== null) {
-        window.clearTimeout(flipTimerRef.current);
-      }
-    };
-  }, []);
 
   const song = SONG_NOTES[currentIdx] ?? SONG_NOTES[0];
   const songAlbum = ALBUMS.find((a) => a.id === song.album);
   const songMeta = song.album === 'fluctus' ? albumMeta.fluctus : albumMeta.laValigia;
   const isToday = currentIdx === todayIdx;
   const isCurrentTheme = theme === song.album;
-  const channelNo = song.trackNo.replace(/^TR\./i, '');
+  const isFluctus = song.album === 'fluctus';
 
-  const waveHeights = WAVE_PROFILES[currentIdx % WAVE_PROFILES.length];
-  const barcodeBars = useMemo(() => buildBarcodeBars(song.id), [song.id]);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const handleDrawAnother = () => {
     if (flipping) return;
     setFlipping(true);
-    flipTimerRef.current = window.setTimeout(() => {
+    timerRef.current = window.setTimeout(() => {
       let next = Math.floor(Math.random() * SONG_NOTES.length);
       if (SONG_NOTES.length > 1 && next === currentIdx) {
         next = (currentIdx + 1) % SONG_NOTES.length;
       }
       setCurrentIdx(next);
       setFlipping(false);
-      flipTimerRef.current = null;
+      timerRef.current = null;
     }, 180);
   };
 
   return (
     <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-        {/* Left editorial column */}
+        {/* Left editorial intro */}
         <div className="flex flex-col gap-3 lg:col-span-5">
-          <ChapterEyebrow index="03" label="IN-FLIGHT AUDIO" />
+          <ChapterEyebrow index="03" label="DAILY NOTE" />
           <h2 className="font-editorial-serif text-[27px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[36px]">
             {t.dailySongTitle}
           </h2>
@@ -102,79 +68,74 @@ export function DailySongCard({ lang, theme, albumMeta, onSelectTheme }: DailySo
               id="daily-song-flip-btn"
               type="button"
               onClick={handleDrawAnother}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--btn-primary-bg)] px-6 text-[12px] font-medium tracking-[0.08em] text-[var(--btn-primary-ink)] transition-colors hover:bg-[var(--btn-primary-hover)] active:scale-[0.99]"
+              className="btn-3d-ink inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-6 text-[12px] font-medium tracking-[0.08em]"
             >
-              <Shuffle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+              <Shuffle className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>{t.dailySongDrawBtn}</span>
             </button>
           </div>
         </div>
 
-        {/* Right in-flight listening stub */}
-        <div className="lg:col-span-7">
-          <article
-            id="daily-song-card"
-            className="bp-ticket transition-[opacity,transform] duration-200 ease-out"
-            style={{
-              opacity: flipping ? 0 : 1,
-              transform: flipping ? 'translateY(4px)' : 'none',
-            }}
-          >
-            <div className="bp-upper">
-              <div aria-hidden="true" className="bp-airmail-stripe" />
+        {/* Right Double-Layer Stacked 3D Liner-Note Card */}
+        <div className="pr-2 pb-2 lg:col-span-7">
+          <div className="stacked-card-3d">
+            <article
+              id="daily-song-card"
+              className="card-3d-slab card-3d-lift relative z-10 overflow-hidden rounded-[8px] p-5 sm:p-7"
+              style={{
+                borderColor: isFluctus ? '#EABEC5' : '#CBBEDB',
+                opacity: flipping ? 0 : 1,
+                transform: flipping
+                  ? 'perspective(700px) translateY(6px) rotateX(4deg) scale(0.99)'
+                  : undefined,
+                transition: 'transform 220ms var(--ease-editorial), opacity 180ms ease',
+              }}
+            >
+              {/* Specular top glass sheen */}
+              <span
+                aria-hidden="true"
+                className="card-3d-sheen pointer-events-none absolute inset-0"
+              />
+              {/* Top hairline accent matching song's album */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px]"
+                style={{
+                  backgroundColor: isFluctus ? '#7CC8E8' : '#C8B9DF',
+                }}
+              />
 
-              {/* Stub micro header strip */}
-              <div className="flex flex-col gap-1 border-b border-[var(--border-hairline)] bg-[var(--surface-chip)] px-5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
-                <div className="font-editorial-meta flex items-center justify-between gap-2 text-[10px] tracking-[0.16em] text-[var(--ink-muted)] sm:justify-start">
-                  <span className="font-medium whitespace-nowrap text-[var(--accent-primary)]">
-                    LISTENING STUB · CH.{channelNo}
-                  </span>
-                  <span className="font-editorial-meta shrink-0 text-[9.5px] font-medium tracking-[0.22em] text-[var(--ink-muted)] sm:hidden">
-                    YP-0515
-                  </span>
-                  <span aria-hidden="true" className="hidden opacity-45 sm:inline">
-                    /
-                  </span>
-                  <span
-                    className={`hidden font-display-serif text-[13px] tracking-[0.04em] text-[var(--ink-secondary)] sm:inline ${
-                      song.album === 'fluctus' ? 'italic' : ''
+              <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+                {/* 3D Mini Album Sleeve + Peeking Mini Vinyl Disc */}
+                <div className="relative h-24 w-[114px] shrink-0 sm:h-32 sm:w-[150px]">
+                  {/* Peeking mini vinyl disc */}
+                  <div
+                    aria-hidden="true"
+                    className={`absolute top-1/2 right-0 h-[86%] aspect-square -translate-y-1/2 rounded-full ${
+                      isFluctus ? 'vinyl-disc' : 'vinyl-disc-valigia'
                     }`}
                   >
-                    {song.albumTitle}
-                  </span>
-                  <span className="hidden sm:inline">({song.catalogNo})</span>
-                  {isToday && (
-                    <span className="hidden rounded-full border border-[var(--border-accent)] bg-[var(--accent-sky-soft)] px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[var(--ink-primary)] sm:inline-flex">
-                      {t.dailySongTodayTag}
-                    </span>
-                  )}
-                </div>
+                    <span
+                      className="absolute top-1/2 left-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/40"
+                      style={{
+                        background: isFluctus
+                          ? 'radial-gradient(circle, #EFF9FD 0%, #9AD8F1 100%)'
+                          : 'radial-gradient(circle, #FAF5EB 0%, #D6CCE8 100%)',
+                      }}
+                    />
+                    <span className="absolute top-1/2 left-1/2 h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--surface-card-solid)]" />
+                  </div>
 
-                <div className="font-editorial-meta flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] tracking-[0.14em] text-[var(--ink-muted)] sm:hidden">
-                  <span
-                    className={`font-display-serif text-[13px] tracking-[0.04em] text-[var(--ink-secondary)] ${
-                      song.album === 'fluctus' ? 'italic' : ''
-                    }`}
+                  {/* Raised 3D mini jacket */}
+                  <div
+                    className="relative z-10 h-24 w-24 overflow-hidden rounded-[4px] border sm:h-32 sm:w-32"
+                    style={{
+                      borderColor: isFluctus ? '#F2C6CD' : '#CFC3DC',
+                      boxShadow: isFluctus
+                        ? 'inset 0 1px 0 rgba(255,255,255,0.8), 2px 2px 0 #C4E5F4, 0 10px 18px -10px rgba(20,127,168,0.34)'
+                        : 'inset 0 1px 0 rgba(255,255,255,0.8), 2px 2px 0 #D8CDE6, 0 10px 18px -10px rgba(96,82,122,0.32)',
+                    }}
                   >
-                    {song.albumTitle}
-                  </span>
-                  <span>({song.catalogNo})</span>
-                  {isToday && (
-                    <span className="rounded-full border border-[var(--border-accent)] bg-[var(--accent-sky-soft)] px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[var(--ink-primary)]">
-                      {t.dailySongTodayTag}
-                    </span>
-                  )}
-                </div>
-
-                <span className="font-editorial-meta hidden shrink-0 text-[9.5px] font-medium tracking-[0.22em] text-[var(--ink-muted)] sm:inline">
-                  YP-0515
-                </span>
-              </div>
-
-              {/* Track body + quiet SVG waveform & barcode */}
-              <div className="flex flex-col gap-4 px-5 py-5 sm:px-6 sm:py-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[6px] border border-[var(--border-hairline)] sm:h-28 sm:w-28">
                     <AlbumArtwork
                       albumId={song.album}
                       title={song.albumTitle}
@@ -183,103 +144,75 @@ export function DailySongCard({ lang, theme, albumMeta, onSelectTheme }: DailySo
                       artworkUrl={songMeta.artworkUrl}
                       size="md"
                     />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-editorial-serif text-[22px] leading-[1.35] font-normal tracking-[0.06em] text-[var(--ink-primary)] sm:text-[26px]">
-                      {song.title}
-                    </h3>
-                    <p className="mt-2.5 text-[13px] leading-[1.85] tracking-[0.03em] text-[var(--ink-secondary)]">
-                      {song.note[lang]}
-                    </p>
+                    <span
+                      aria-hidden="true"
+                      className="sleeve-poly-sheen pointer-events-none absolute inset-0"
+                    />
                   </div>
                 </div>
 
-                {/* Decorative static soundwave + barcode strip */}
-                <div
-                  aria-hidden="true"
-                  className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-dashed border-[var(--border-hairline)] pt-3.5"
-                >
-                  <svg
-                    viewBox="0 0 68 16"
-                    focusable="false"
-                    className="h-4 w-[68px] shrink-0 text-[var(--ink-muted)] opacity-50"
-                    fill="currentColor"
-                  >
-                    {waveHeights.map((h, idx) => (
-                      <rect
-                        key={idx}
-                        x={idx * 4}
-                        y={(16 - h) / 2}
-                        width={2}
-                        height={h}
-                        rx={1}
-                      />
-                    ))}
-                  </svg>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-editorial-meta text-[9px] tracking-[0.18em] text-[var(--ink-muted)] opacity-75">
-                      AUDIO LOG · YP-{channelNo}
+                {/* Track liner notes */}
+                <div className="min-w-0 flex-1">
+                  <div className="font-editorial-meta flex flex-wrap items-center gap-2 text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)]">
+                    <span className="font-medium text-[var(--accent-primary)]">
+                      {song.trackNo}
                     </span>
-                    <svg
-                      viewBox="0 0 108 16"
-                      focusable="false"
-                      className="h-3.5 w-[108px] shrink-0 text-[var(--ink-muted)] opacity-50"
-                      fill="currentColor"
+                    <span>/</span>
+                    <span
+                      className={`font-display-serif text-[13.5px] tracking-[0.04em] text-[var(--ink-secondary)] ${
+                        isFluctus ? 'italic' : ''
+                      }`}
                     >
-                      {barcodeBars.map((bar, idx) => (
-                        <rect key={idx} x={bar.x} y={0} width={bar.w} height={16} />
-                      ))}
-                    </svg>
+                      {song.albumTitle}
+                    </span>
+                    <span>({song.catalogNo})</span>
+                    {isToday && (
+                      <span className="rounded-full border border-[var(--border-accent)] bg-[var(--accent-sky-soft)] px-2 py-0.5 text-[9.5px] font-medium tracking-[0.14em] text-[var(--ink-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+                        {t.dailySongTodayTag}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="font-editorial-serif mt-2 text-[24px] font-normal tracking-[0.06em] text-[var(--ink-primary)] sm:text-[28px]">
+                    {song.title}
+                  </h3>
+
+                  <p className="mt-2.5 text-[13px] leading-[1.85] tracking-[0.03em] text-[var(--ink-secondary)]">
+                    {song.note[lang]}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)]">
+                      <Disc3 className="h-3.5 w-3.5 opacity-75" strokeWidth={1.5} />
+                      <span>{song.mood[lang]}</span>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectTheme(song.album)}
+                      className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-medium tracking-[0.06em] ${
+                        isCurrentTheme
+                          ? 'btn-3d-pill-active text-[var(--ink-primary)]'
+                          : 'btn-3d-pill text-[var(--ink-secondary)] hover:text-[var(--accent-primary)]'
+                      }`}
+                    >
+                      {isCurrentTheme ? (
+                        <>
+                          <Check className="h-3 w-3" strokeWidth={1.5} />
+                          <span>{t.dailySongActiveTheme}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3 w-3 opacity-80" strokeWidth={1.5} />
+                          <span>{t.dailySongApplyTheme(song.albumTitle)}</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="bp-perforation-sm px-3" aria-hidden="true">
-              <span className="bp-perforation-line" />
-            </div>
-
-            <div className="bp-lower flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
-              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[0.08em] text-[var(--ink-muted)]">
-                <Disc3
-                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)] opacity-80"
-                  strokeWidth={1.5}
-                />
-                <span>{song.mood[lang]}</span>
-              </span>
-
-              <button
-                type="button"
-                aria-pressed={isCurrentTheme}
-                onClick={() => onSelectTheme(song.album)}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-medium tracking-[0.06em] transition-colors ${
-                  isCurrentTheme
-                    ? 'border-[var(--border-accent)] bg-[var(--accent-sky-soft)] text-[var(--ink-primary)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:bg-[var(--accent-sky-soft)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                {isCurrentTheme ? (
-                  <>
-                    <Check
-                      className="h-3 w-3 shrink-0 text-[var(--accent-primary)]"
-                      strokeWidth={1.75}
-                    />
-                    <span>{t.dailySongActiveTheme}</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles
-                      className="h-3 w-3 shrink-0 text-[var(--accent-primary)] opacity-85"
-                      strokeWidth={1.5}
-                    />
-                    <span>{t.dailySongApplyTheme(song.albumTitle)}</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </article>
+            </article>
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  Fragment,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -19,335 +18,244 @@ interface HeroCanvasProps {
   isCelebration: boolean;
 }
 
-type PulseKind = 'ripple' | 'light' | 'milestone';
-
-interface PulseToken {
+interface PulseEffect {
   id: number;
-  kind: PulseKind;
-  x: number;
-  y: number;
-  usePct: boolean;
-  night: boolean;
+  kind: 'ripple' | 'light' | 'milestone';
+  x: string;
+  y: string;
 }
 
-interface StarCoord {
+const CELEBRATION_STARS: ReadonlyArray<{
   cx: number;
   cy: number;
   r: number;
   opacity: number;
-  color: string;
-  flare?: boolean;
-}
-
-/**
- * 24 crisp static star coordinates distributed across zenith, lower horizon,
- * and outer desktop wings so both 390x844 mobile and wide viewports stay framed.
- */
-const NIGHT_STARS: readonly StarCoord[] = [
-  // Left wing (desktop)
-  { cx: 92, cy: 112, r: 1.45, opacity: 0.78, color: '#E5D1A2', flare: true },
-  { cx: 174, cy: 222, r: 0.9, opacity: 0.5, color: '#DCEEFB' },
-  { cx: 248, cy: 136, r: 1.15, opacity: 0.64, color: '#A8DDF5' },
-  { cx: 68, cy: 332, r: 1.1, opacity: 0.45, color: '#EEF6FC' },
-  { cx: 312, cy: 286, r: 0.85, opacity: 0.46, color: '#DCEEFB' },
-  { cx: 138, cy: 446, r: 1.5, opacity: 0.7, color: '#A8DDF5' },
-  { cx: 226, cy: 536, r: 0.95, opacity: 0.4, color: '#E5D1A2' },
-  // Center zenith & lower band (visible on mobile 390x844 and desktop)
-  { cx: 432, cy: 84, r: 1.2, opacity: 0.62, color: '#DCEEFB' },
-  { cx: 562, cy: 74, r: 1.05, opacity: 0.58, color: '#A8DDF5' },
-  { cx: 608, cy: 128, r: 0.85, opacity: 0.48, color: '#EEF6FC' },
-  { cx: 668, cy: 58, r: 1.45, opacity: 0.84, color: '#E5D1A2', flare: true },
-  { cx: 746, cy: 102, r: 0.9, opacity: 0.54, color: '#DCEEFB' },
-  { cx: 814, cy: 66, r: 1.25, opacity: 0.72, color: '#A8DDF5' },
-  { cx: 866, cy: 134, r: 0.85, opacity: 0.46, color: '#EEF6FC' },
-  { cx: 588, cy: 682, r: 1.0, opacity: 0.46, color: '#A8DDF5' },
-  { cx: 716, cy: 718, r: 1.25, opacity: 0.56, color: '#E5D1A2' },
-  { cx: 842, cy: 672, r: 0.9, opacity: 0.44, color: '#DCEEFB' },
-  // Right wing (desktop)
-  { cx: 1012, cy: 96, r: 1.1, opacity: 0.6, color: '#DCEEFB' },
-  { cx: 1142, cy: 108, r: 1.5, opacity: 0.8, color: '#E5D1A2', flare: true },
-  { cx: 1264, cy: 174, r: 0.95, opacity: 0.54, color: '#DCEEFB' },
-  { cx: 1358, cy: 104, r: 1.15, opacity: 0.66, color: '#EEF6FC' },
-  { cx: 1206, cy: 292, r: 1.35, opacity: 0.66, color: '#A8DDF5' },
-  { cx: 1324, cy: 368, r: 0.85, opacity: 0.46, color: '#E5D1A2' },
-  { cx: 1228, cy: 528, r: 1.0, opacity: 0.4, color: '#DCEEFB' },
+  gold?: boolean;
+}> = [
+  { cx: 8, cy: 14, r: 1.1, opacity: 0.55 },
+  { cx: 16, cy: 26, r: 0.85, opacity: 0.4 },
+  { cx: 24, cy: 12, r: 1.4, opacity: 0.72, gold: true },
+  { cx: 33, cy: 21, r: 0.9, opacity: 0.45 },
+  { cx: 42, cy: 9, r: 1.2, opacity: 0.58 },
+  { cx: 54, cy: 15, r: 1.5, opacity: 0.76, gold: true },
+  { cx: 64, cy: 11, r: 0.95, opacity: 0.48 },
+  { cx: 74, cy: 19, r: 1.25, opacity: 0.65 },
+  { cx: 84, cy: 13, r: 1.4, opacity: 0.74, gold: true },
+  { cx: 92, cy: 24, r: 0.9, opacity: 0.46 },
+  { cx: 12, cy: 48, r: 1.0, opacity: 0.36 },
+  { cx: 88, cy: 46, r: 1.1, opacity: 0.42 },
+  { cx: 18, cy: 76, r: 1.2, opacity: 0.52, gold: true },
+  { cx: 30, cy: 84, r: 0.85, opacity: 0.38 },
+  { cx: 48, cy: 88, r: 1.15, opacity: 0.48 },
+  { cx: 70, cy: 82, r: 1.3, opacity: 0.56, gold: true },
+  { cx: 83, cy: 74, r: 0.95, opacity: 0.42 },
+  { cx: 94, cy: 64, r: 0.85, opacity: 0.34 },
 ];
 
-const MAX_PULSES = 6;
-const PULSE_LIFETIME_MS = 950;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 /**
- * Pure CSS + static inline SVG sky backdrop for FLIGHT 0515.
- * Zero <canvas>, zero requestAnimationFrame loops, zero continuous pointer listeners.
- * Transient CSS pulse rings and milestone sweep beams spawn strictly on demand.
+ * Pure CSS + Static SVG atmospheric stage.
+ * Zero <canvas>, zero persistent requestAnimationFrame loops — strictly 60fps.
+ * Transient interactive pulses mount on-demand and auto-unmount cleanly.
  */
 export const HeroCanvas = forwardRef<HeroCanvasHandle, HeroCanvasProps>(
   function HeroCanvas({ theme, isCelebration }, ref) {
-    const isNight = isCelebration || theme === 'valigia';
-    const isNightRef = useRef(isNight);
+    const [pulses, setPulses] = useState<PulseEffect[]>([]);
     const nextIdRef = useRef(1);
     const timersRef = useRef<Set<number>>(new Set());
-    const [pulses, setPulses] = useState<PulseToken[]>([]);
 
-    useEffect(() => {
-      isNightRef.current = isNight;
-    }, [isNight]);
-
-    useEffect(() => {
-      const timers = timersRef.current;
-      return () => {
-        timers.forEach((id) => window.clearTimeout(id));
-        timers.clear();
-      };
-    }, []);
-
-    const spawnPulse = (
-      kind: PulseKind,
-      x: number,
-      y: number,
-      usePct: boolean,
-    ) => {
-      if (prefersReducedMotion()) return;
-
-      const id = nextIdRef.current;
-      nextIdRef.current += 1;
-      const token: PulseToken = {
-        id,
-        kind,
-        x,
-        y,
-        usePct,
-        night: isNightRef.current,
-      };
-
-      setPulses((prev) => {
-        const next = [...prev, token];
-        return next.length > MAX_PULSES ? next.slice(next.length - MAX_PULSES) : next;
-      });
-
-      const timerId = window.setTimeout(() => {
-        timersRef.current.delete(timerId);
-        setPulses((prev) => prev.filter((item) => item.id !== id));
-      }, PULSE_LIFETIME_MS);
-
-      timersRef.current.add(timerId);
+    const pushPulse = (kind: PulseEffect['kind'], x: string, y: string, ttlMs: number) => {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      const id = nextIdRef.current++;
+      setPulses((prev) => [...prev.slice(-5), { id, kind, x, y }]);
+      const timer = window.setTimeout(() => {
+        timersRef.current.delete(timer);
+        setPulses((prev) => prev.filter((p) => p.id !== id));
+      }, ttlMs);
+      timersRef.current.add(timer);
     };
 
     useImperativeHandle(ref, () => ({
       emitLight: () => {
-        spawnPulse('light', 50, 52, true);
+        const offsetPct = 36 + Math.round(Math.random() * 28);
+        pushPulse('light', `${offsetPct}%`, '76%', 1140);
       },
       emitMilestone: () => {
-        spawnPulse('milestone', 50, 48, true);
+        pushPulse('milestone', '50%', '50%', 1020);
       },
       emitRipple: (x: number, y: number) => {
-        spawnPulse('ripple', x, y, false);
+        pushPulse('ripple', `${Math.round(x)}px`, `${Math.round(y)}px`, 960);
       },
     }));
+
+    useEffect(() => {
+      const timers = timersRef.current;
+      return () => {
+        timers.forEach((t) => window.clearTimeout(t));
+        timers.clear();
+      };
+    }, []);
+
+    const ringBorderColor = isCelebration
+      ? 'rgba(157, 217, 243, 0.52)'
+      : theme === 'valigia'
+        ? 'rgba(130, 114, 168, 0.42)'
+        : 'rgba(20, 127, 168, 0.36)';
+
+    const orbGradient = isCelebration
+      ? 'radial-gradient(circle, rgba(235,249,255,0.95) 0%, rgba(124,200,232,0.58) 38%, rgba(124,200,232,0) 72%)'
+      : theme === 'valigia'
+        ? 'radial-gradient(circle, rgba(255,253,248,0.96) 0%, rgba(184,168,214,0.62) 40%, rgba(184,168,214,0) 72%)'
+        : 'radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(124,200,232,0.62) 40%, rgba(124,200,232,0) 72%)';
 
     return (
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        {/* Ambient sunlit zenith wash (Clear Sky) or soft night/runway ambient (Twilight) */}
-        {isNight ? (
+        {/* Static Theme-Specific Atmospheric Layer (ZERO JS loop) */}
+        {isCelebration ? (
           <>
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(64% 48% at 50% 8%, rgba(124, 200, 232, 0.14) 0%, rgba(124, 200, 232, 0) 70%), radial-gradient(58% 26% at 50% 80%, rgba(229, 209, 162, 0.10) 0%, rgba(229, 209, 162, 0) 72%)',
+                  'radial-gradient(64% 48% at 50% 44%, rgba(124, 200, 232, 0.22) 0%, rgba(233, 213, 161, 0.06) 45%, transparent 74%)',
               }}
             />
-            {/* Static 24-star sky + delicate great-circle night trajectory */}
-            <svg
-              viewBox="0 0 1440 800"
-              preserveAspectRatio="xMidYMid slice"
-              className="absolute inset-0 h-full w-full"
-              fill="none"
-            >
-              <path
-                d="M -60 500 Q 720 130 1500 500"
-                stroke="rgba(168, 221, 245, 0.15)"
-                strokeWidth="1"
-                strokeDasharray="4 8"
+            {CELEBRATION_STARS.map((star, idx) => (
+              <span
+                key={idx}
+                className="absolute rounded-full"
+                style={{
+                  left: `${star.cx}%`,
+                  top: `${star.cy}%`,
+                  width: `${Math.round(star.r * 2.4 * 10) / 10}px`,
+                  height: `${Math.round(star.r * 2.4 * 10) / 10}px`,
+                  backgroundColor: star.gold ? '#F2DFB0' : '#D4EFFB',
+                  opacity: star.opacity,
+                }}
               />
-              <path
-                d="M -40 584 Q 720 388 1480 584"
-                stroke="rgba(229, 209, 162, 0.11)"
-                strokeWidth="0.9"
-              />
-              {/* Subtle zenith waypoint diamond */}
-              <path
-                d="M 720 310 L 724 314 L 720 318 L 716 314 Z"
-                fill="rgba(229, 209, 162, 0.36)"
-              />
-              {NIGHT_STARS.map((star, idx) => (
-                <g key={idx}>
-                  {star.flare && (
-                    <path
-                      d={`M ${star.cx} ${star.cy - 6} L ${star.cx} ${star.cy + 6} M ${star.cx - 6} ${star.cy} L ${star.cx + 6} ${star.cy}`}
-                      stroke={star.color}
-                      strokeOpacity={star.opacity * 0.45}
-                      strokeWidth="0.7"
-                    />
-                  )}
-                  <circle
-                    cx={star.cx}
-                    cy={star.cy}
-                    r={star.r}
-                    fill={star.color}
-                    fillOpacity={star.opacity}
-                  />
-                </g>
-              ))}
-            </svg>
-
-            {/* Fine runway horizon hairline with subtle champagne-gold center glow */}
+            ))}
+          </>
+        ) : theme === 'valigia' ? (
+          <>
+            {/* Warm lavender top-right sunlit wash & gentle diagonal paper light */}
             <div
-              className="absolute inset-x-0 bottom-[22%] h-px"
+              className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, transparent 4%, rgba(168, 221, 245, 0.18) 26%, rgba(229, 209, 162, 0.56) 50%, rgba(168, 221, 245, 0.18) 74%, transparent 96%)',
+                  'radial-gradient(58% 48% at 84% 18%, rgba(214, 204, 232, 0.44) 0%, rgba(214, 204, 232, 0.12) 55%, transparent 78%)',
               }}
             />
-            <div className="absolute bottom-[calc(22%-2px)] left-1/2 flex -translate-x-1/2 items-center gap-6 opacity-50 sm:gap-10">
-              <span
-                className="h-[3px] w-[3px] rounded-full"
-                style={{ backgroundColor: 'var(--accent-runway)' }}
-              />
-              <span
-                className="h-[4px] w-[4px] rounded-full"
-                style={{ backgroundColor: 'var(--accent-runway)' }}
-              />
-              <span
-                className="h-px w-8 sm:w-14"
-                style={{ backgroundColor: 'var(--accent-runway)' }}
-              />
-              <span
-                className="h-[4px] w-[4px] rounded-full"
-                style={{ backgroundColor: 'var(--accent-runway)' }}
-              />
-              <span
-                className="h-[3px] w-[3px] rounded-full"
-                style={{ backgroundColor: 'var(--accent-runway)' }}
-              />
-            </div>
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(112deg, transparent 10%, rgba(255, 255, 255, 0.34) 24%, transparent 38%, transparent 58%, rgba(214, 204, 232, 0.18) 72%, transparent 86%)',
+              }}
+            />
           </>
         ) : (
           <>
+            {/* Fluctus Clear Sky zenith light + delicate static aqua-blush silk ribbons */}
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(68% 52% at 50% 4%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 68%), radial-gradient(60% 34% at 80% 18%, rgba(106, 193, 230, 0.22) 0%, rgba(106, 193, 230, 0) 70%), radial-gradient(50% 24% at 50% 79%, rgba(14, 120, 163, 0.06) 0%, rgba(14, 120, 163, 0) 70%)',
+                  'radial-gradient(62% 48% at 18% 14%, rgba(255, 255, 255, 0.66) 0%, rgba(199, 237, 248, 0.2) 52%, transparent 76%)',
               }}
             />
-
-            {/* Ultra-delicate static flight-altitude arc SVG */}
             <svg
-              viewBox="0 0 1440 800"
-              preserveAspectRatio="xMidYMid slice"
-              className="absolute inset-0 h-full w-full"
+              viewBox="0 0 1200 420"
+              preserveAspectRatio="none"
+              className="absolute inset-x-0 bottom-0 h-[44%] w-full"
               fill="none"
             >
+              <defs>
+                <linearGradient id="fluctusRibbonA" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.46" />
+                  <stop offset="55%" stopColor="#7CC8E8" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                </linearGradient>
+                <linearGradient id="fluctusRibbonB" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#7CC8E8" stopOpacity="0.18" />
+                  <stop offset="55%" stopColor="#F6D5D8" stopOpacity="0.3" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                </linearGradient>
+              </defs>
               <path
-                d="M -60 510 Q 720 120 1500 510"
-                stroke="rgba(14, 120, 163, 0.18)"
-                strokeWidth="1"
-                strokeDasharray="4 8"
+                d="M0 165 C 260 110, 520 225, 820 155 C 980 120, 1100 155, 1200 135 L1200 225 C 980 260, 740 190, 440 245 C 240 280, 110 235, 0 250 Z"
+                fill="url(#fluctusRibbonA)"
               />
               <path
-                d="M -20 578 Q 720 356 1460 578"
-                stroke="rgba(14, 120, 163, 0.10)"
-                strokeWidth="0.9"
-              />
-              {/* Subtle altitude waypoint ticks */}
-              <path
-                d="M 720 307 L 724 311 L 720 315 L 716 311 Z"
-                fill="rgba(14, 120, 163, 0.28)"
-              />
-              <circle cx="348" cy="366" r="2.2" fill="rgba(14, 120, 163, 0.22)" />
-              <circle cx="1092" cy="366" r="2.2" fill="rgba(14, 120, 163, 0.22)" />
-              <line
-                x1="720"
-                y1="296"
-                x2="720"
-                y2="303"
-                stroke="rgba(14, 120, 163, 0.22)"
-                strokeWidth="0.9"
+                d="M0 245 C 280 205, 560 305, 880 235 C 1020 205, 1120 235, 1200 220 L1200 315 C 960 345, 700 270, 420 325 C 220 365, 95 315, 0 330 Z"
+                fill="url(#fluctusRibbonB)"
               />
             </svg>
-
-            {/* Crisp horizontal horizon hairline */}
-            <div
-              className="absolute inset-x-0 bottom-[22%] h-px"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 4%, rgba(14, 120, 163, 0.12) 24%, rgba(14, 120, 163, 0.26) 50%, rgba(14, 120, 163, 0.12) 76%, transparent 96%)',
-              }}
-            />
           </>
         )}
 
-        {/* Transient on-demand pulse bursts (zero idle animation) */}
-        {pulses.map((pulse) => {
-          const left = pulse.usePct ? `${pulse.x}%` : `${pulse.x}px`;
-          const top = pulse.usePct ? `${pulse.y}%` : `${pulse.y}px`;
-          const skyBorder = pulse.night
-            ? 'rgba(168, 221, 245, 0.65)'
-            : 'rgba(14, 120, 163, 0.45)';
-          const runwayBorder = pulse.night
-            ? 'rgba(229, 209, 162, 0.72)'
-            : 'rgba(185, 142, 70, 0.52)';
-
-          if (pulse.kind === 'milestone') {
+        {/* On-Demand Pure-CSS Interactive Pulses */}
+        {pulses.map((p) => {
+          if (p.kind === 'light') {
             return (
-              <Fragment key={pulse.id}>
+              <div key={p.id}>
                 <span
-                  className="hero-ring-expand pointer-events-none absolute h-[240px] w-[240px] rounded-full border"
-                  style={{ left, top, borderColor: runwayBorder }}
+                  className="hero-orb-rise absolute h-14 w-14 rounded-full"
+                  style={{ left: p.x, top: p.y, background: orbGradient }}
                 />
                 <span
-                  className="hero-ring-expand pointer-events-none absolute h-[380px] w-[380px] rounded-full border"
+                  className="hero-ring-expand absolute h-28 w-28 rounded-full border"
                   style={{
-                    left,
-                    top,
-                    borderColor: skyBorder,
-                    animationDelay: '30ms',
+                    left: '50%',
+                    top: '56%',
+                    borderColor: ringBorderColor,
                   }}
                 />
-                <span
-                  className="hero-milestone-beam pointer-events-none absolute inset-x-0 h-[1.5px]"
-                  style={{
-                    top: '48%',
-                    background: pulse.night
-                      ? 'linear-gradient(90deg, transparent 0%, rgba(168, 221, 245, 0.42) 30%, rgba(229, 209, 162, 0.92) 50%, rgba(168, 221, 245, 0.42) 70%, transparent 100%)'
-                      : 'linear-gradient(90deg, transparent 0%, rgba(106, 193, 230, 0.35) 28%, rgba(14, 120, 163, 0.78) 50%, rgba(106, 193, 230, 0.35) 72%, transparent 100%)',
-                  }}
-                />
-              </Fragment>
+              </div>
             );
           }
 
-          const sizeClass =
-            pulse.kind === 'light'
-              ? 'h-[260px] w-[260px]'
-              : 'h-[120px] w-[120px]';
+          if (p.kind === 'milestone') {
+            return (
+              <div key={p.id}>
+                <span
+                  className="hero-milestone-sweep absolute h-40 w-40 rounded-full border-[1.5px]"
+                  style={{
+                    left: p.x,
+                    top: p.y,
+                    borderColor: ringBorderColor,
+                  }}
+                />
+                <span
+                  className="hero-milestone-sweep absolute h-56 w-56 rounded-full border"
+                  style={{
+                    left: p.x,
+                    top: p.y,
+                    borderColor: isCelebration
+                      ? 'rgba(233, 213, 161, 0.45)'
+                      : ringBorderColor,
+                    animationDelay: '60ms',
+                  }}
+                />
+              </div>
+            );
+          }
 
           return (
             <span
-              key={pulse.id}
-              className={`hero-ring-expand pointer-events-none absolute rounded-full border ${sizeClass}`}
-              style={{ left, top, borderColor: skyBorder }}
+              key={p.id}
+              className="hero-ring-expand absolute h-24 w-24 rounded-full border"
+              style={{
+                left: p.x,
+                top: p.y,
+                borderColor: ringBorderColor,
+              }}
             />
           );
         })}

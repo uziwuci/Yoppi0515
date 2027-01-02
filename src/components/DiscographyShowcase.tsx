@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, ExternalLink, ListMusic } from 'lucide-react';
+import { ChevronDown, ChevronUp, Disc3, ExternalLink } from 'lucide-react';
 import { ALBUMS, type AlbumData } from '../data/albums';
 import { COPY } from '../data/i18n';
 import type { AlbumMetaEntry, AlbumMetaMap, Lang, ThemeMode } from '../types';
@@ -12,6 +12,128 @@ interface DiscographyShowcaseProps {
   theme: ThemeMode;
   albumMeta: AlbumMetaMap;
   onSelectTheme: (mode: ThemeMode) => void;
+}
+
+function VinylCenterLabel({ album }: { album: AlbumData }) {
+  const isFluctus = album.id === 'fluctus';
+  const gradId = isFluctus ? 'fluctusLabelGrad' : 'valigiaLabelGrad';
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 120"
+      className="h-[40%] w-[40%] select-none"
+      fill="none"
+    >
+      <defs>
+        {isFluctus ? (
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#BCE9F7" />
+            <stop offset="56%" stopColor="#EFF9FD" />
+            <stop offset="100%" stopColor="#FBEBED" />
+          </linearGradient>
+        ) : (
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#EAE3F4" />
+            <stop offset="44%" stopColor="#FAF5EB" />
+            <stop offset="100%" stopColor="#F3ECE0" />
+          </linearGradient>
+        )}
+      </defs>
+
+      <circle cx="60" cy="60" r="59" fill={`url(#${gradId})`} />
+      <circle
+        cx="60"
+        cy="60"
+        r="56.5"
+        stroke={isFluctus ? '#F6D5D8' : '#D6CCE8'}
+        strokeWidth="2.5"
+      />
+      <circle
+        cx="60"
+        cy="60"
+        r="51.5"
+        stroke={isFluctus ? 'rgba(20, 127, 168, 0.36)' : 'rgba(61, 110, 143, 0.35)'}
+        strokeWidth="0.7"
+      />
+
+      <text
+        x="60"
+        y="25"
+        textAnchor="middle"
+        fill={isFluctus ? '#147FA8' : '#3D6E8F'}
+        fontSize="5.2"
+        fontWeight="600"
+        letterSpacing="1.6"
+        fontFamily='"DM Sans", sans-serif'
+      >
+        IMPERIAL RECORDS
+      </text>
+
+      <text
+        x="60"
+        y="46"
+        textAnchor="middle"
+        fill={isFluctus ? '#0F2638' : '#24292E'}
+        fontSize={isFluctus ? '14.2' : '12.4'}
+        fontStyle={isFluctus ? 'italic' : 'normal'}
+        letterSpacing="0.8"
+        fontFamily='"Cormorant Garamond", Georgia, serif'
+      >
+        {album.title}
+      </text>
+
+      <line
+        x1="20"
+        y1="60"
+        x2="47"
+        y2="60"
+        stroke={isFluctus ? 'rgba(20, 127, 168, 0.25)' : 'rgba(61, 110, 143, 0.26)'}
+        strokeWidth="0.6"
+      />
+      <line
+        x1="73"
+        y1="60"
+        x2="100"
+        y2="60"
+        stroke={isFluctus ? 'rgba(20, 127, 168, 0.25)' : 'rgba(61, 110, 143, 0.26)'}
+        strokeWidth="0.6"
+      />
+
+      <text
+        x="60"
+        y="83"
+        textAnchor="middle"
+        fill={isFluctus ? '#147FA8' : '#3D6E8F'}
+        fontSize="5.6"
+        fontWeight="500"
+        letterSpacing="1.4"
+        fontFamily='"DM Sans", sans-serif'
+      >
+        SIDE A · 05.15
+      </text>
+
+      <text
+        x="60"
+        y="95"
+        textAnchor="middle"
+        fill={isFluctus ? '#48697B' : '#5E6268'}
+        fontSize="5.6"
+        letterSpacing="1.1"
+        fontFamily='"DM Sans", sans-serif'
+      >
+        {album.catalogNo}
+      </text>
+
+      <circle
+        cx="60"
+        cy="60"
+        r="6.2"
+        stroke="rgba(15, 38, 56, 0.22)"
+        strokeWidth="0.8"
+      />
+    </svg>
+  );
 }
 
 function AlbumCard({
@@ -27,191 +149,211 @@ function AlbumCard({
   meta: AlbumMetaEntry;
   onSelectTheme: (mode: ThemeMode) => void;
 }) {
+  const [discOut, setDiscOut] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(false);
+  const [hoverSuppressed, setHoverSuppressed] = useState(false);
   const t = COPY[lang];
-
   const isFluctus = album.id === 'fluctus';
-  const channelCode = isFluctus ? 'CH 02' : 'CH 01';
-  const cabinLabel = isFluctus ? 'CLEAR SKY' : 'TWILIGHT';
-  const lastRowStartSm =
-    album.tracks.length % 2 === 0 ? album.tracks.length - 2 : album.tracks.length - 1;
+
+  const handleCoverClick = () => {
+    setDiscOut((prev) => {
+      const next = !prev;
+      setHoverSuppressed(!next);
+      return next;
+    });
+    onSelectTheme(album.id);
+  };
 
   return (
     <article
-      className="flex h-full flex-col overflow-hidden rounded-[12px] border bg-[var(--surface-card-solid)] transition-colors duration-300"
+      className="card-3d-slab-lg relative flex h-full flex-col justify-between overflow-hidden rounded-[10px] p-6 sm:p-8 lg:p-9"
       style={{
-        borderColor: isActiveTheme ? 'var(--border-accent)' : 'var(--border-hairline)',
-        boxShadow: 'var(--shadow-card)',
+        borderColor: isActiveTheme ? album.accentHex : undefined,
       }}
     >
-      {/* Top airline strip — reserves exact 3px band on both cards so heights stay aligned */}
-      <div aria-hidden="true" className="h-[3px] w-full shrink-0">
-        {isActiveTheme ? (
-          <div className="bp-airmail-stripe h-full w-full" />
-        ) : (
-          <div className="h-px w-full bg-[var(--border-hairline)]" />
-        )}
-      </div>
+      {/* Subtle diagonal glass sheen across card face */}
+      <span
+        aria-hidden="true"
+        className="card-3d-sheen pointer-events-none absolute inset-0"
+      />
 
-      {/* Main feature body */}
-      <div className="flex flex-1 flex-col p-5 sm:p-7 lg:p-8">
-        {/* Header metadata row */}
-        <div className="font-editorial-meta mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3.5 text-[10.5px] tracking-[0.16em] uppercase">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="font-semibold text-[var(--accent-primary)]">{channelCode}</span>
-            <span aria-hidden="true" className="text-[var(--ink-muted)] opacity-45">
-              /
-            </span>
-            <span className="truncate text-[var(--ink-muted)]">{album.editionLabel[lang]}</span>
-          </div>
+      {/* Top accent frame ribbon */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] transition-opacity duration-300"
+        style={{
+          backgroundColor: album.frameHex,
+          opacity: isActiveTheme ? 1 : 0.78,
+        }}
+      />
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-chip)] px-2 py-0.5 text-[9.5px] font-medium tracking-[0.16em] text-[var(--ink-secondary)]">
-              {cabinLabel}
-            </span>
-            {isActiveTheme && (
-              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-accent)] bg-[var(--accent-sky-soft)] px-2 py-0.5 text-[9.5px] font-semibold tracking-[0.14em] text-[var(--accent-primary)]">
-                <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={2.4} />
-                <span>ACTIVE</span>
-              </span>
-            )}
-          </div>
+      <div className="relative z-10">
+        {/* Edition & catalog metadata */}
+        <div className="font-editorial-meta mb-6 flex items-center justify-between gap-2 text-[10.5px] tracking-[0.18em] text-[var(--ink-muted)] uppercase">
+          <span>{album.editionLabel[lang]}</span>
+          <span className="tracking-[0.14em]">{album.catalogNo}</span>
         </div>
 
-        {/* Editorial spread: stacked on mobile & 2-col desktop, side-by-side on sm/md single-col */}
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-7 lg:flex-col lg:items-stretch lg:gap-6">
-          {/* Square album sleeve mat */}
-          <div className="flex flex-col items-center sm:w-[220px] sm:shrink-0 sm:items-start lg:w-full lg:items-center lg:rounded-[8px] lg:bg-[var(--surface-soft)] lg:px-6 lg:py-7">
-            <button
-              id={`album-cover-${album.id}`}
-              type="button"
-              onClick={() => onSelectTheme(album.id)}
-              aria-pressed={isActiveTheme}
-              aria-label={`${album.title} — ${t.albumThemeHint}`}
-              className={`group relative mx-auto aspect-square w-full max-w-[260px] cursor-pointer overflow-hidden rounded-[4px] border border-[var(--border-hairline)] text-left transition-transform duration-200 active:scale-[0.985] focus-visible:outline-offset-4 sm:mx-0 lg:mx-auto ${
-                isActiveTheme
-                  ? 'ring-1 ring-[var(--accent-primary)]/40 ring-offset-2 ring-offset-[var(--surface-card-solid)] lg:ring-offset-[var(--surface-soft)]'
-                  : ''
+        {/* 3D Physical Hardcover CD/LP Case + Preserved Sliding Vinyl Extraction Stage */}
+        <button
+          id={`album-cover-${album.id}`}
+          type="button"
+          onClick={handleCoverClick}
+          onPointerLeave={() => setHoverSuppressed(false)}
+          data-disc-out={discOut ? 'true' : 'false'}
+          data-hover-suppressed={hoverSuppressed ? 'true' : 'false'}
+          aria-expanded={discOut}
+          aria-label={`${album.title} — ${t.albumThemeHint}`}
+          className="album-stage relative mx-auto mb-4 flex w-full max-w-[348px] cursor-pointer items-center justify-start py-1.5 pl-3.5 text-left transition-transform duration-200 active:scale-[0.985] focus-visible:outline-offset-4 sm:mx-0"
+        >
+          <div className="relative aspect-square w-[74%] sm:w-[72%]">
+            {/* Sliding Vinyl Disc on z-0 layer cleanly behind the 3D jacket (zero Z-clipping) */}
+            <div
+              aria-hidden="true"
+              className={`album-vinyl absolute top-1/2 left-[18%] z-0 aspect-square w-[94%] overflow-hidden rounded-full ${
+                isFluctus ? 'vinyl-disc' : 'vinyl-disc-valigia'
               }`}
             >
-              <AlbumArtwork
-                albumId={album.id}
-                title={album.title}
-                catalogNo={album.catalogNo}
-                year={album.year}
-                artworkUrl={meta.artworkUrl}
-                size="lg"
-                imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-              />
-            </button>
+              {/* Spinning grooves + printed center label */}
+              <div className="album-vinyl-spin flex h-full w-full items-center justify-center rounded-full">
+                <VinylCenterLabel album={album} />
+              </div>
 
-            <p className="mt-3 text-center text-[11.5px] leading-snug tracking-[0.04em] text-[var(--ink-secondary)] sm:text-left lg:text-center">
-              {t.albumThemeHint}
-            </p>
-          </div>
+              {/* Anchored non-rotating diagonal light reflection */}
+              <div className="vinyl-specular-sheen pointer-events-none absolute inset-0 rounded-full" />
 
-          {/* Album title & editorial liner */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h3
-                className={`font-display-serif font-normal leading-[1.08] tracking-[0.03em] text-[var(--ink-primary)] ${
-                  isFluctus ? 'text-[34px] italic sm:text-[38px]' : 'text-[31px] sm:text-[35px]'
-                }`}
-              >
-                {album.title}
-              </h3>
-              <span className="font-editorial-num shrink-0 text-[13px] tracking-[0.14em] text-[var(--ink-muted)]">
-                {album.releaseDate}
-              </span>
+              {/* Physical spindle hole */}
+              <span className="absolute top-1/2 left-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/15 bg-[var(--surface-page)]" />
             </div>
 
-            <p className="mt-2.5 text-[13px] font-medium tracking-[0.06em] text-[var(--ink-primary)] sm:text-[13.5px]">
-              {album.conceptTitle[lang]}
-            </p>
-
-            <p className="mt-2.5 text-[13px] leading-[1.85] tracking-[0.025em] text-[var(--ink-secondary)]">
-              {album.conceptBody[lang]}
-            </p>
-          </div>
-        </div>
-
-        {/* Expandable In-Flight Tracklist Guide */}
-        <div className="mt-auto pt-6">
-          <div className="border-t border-[var(--border-hairline)]">
-            <button
-              type="button"
-              onClick={() => setTracksOpen((prev) => !prev)}
-              aria-expanded={tracksOpen}
-              aria-controls={`album-tracks-${album.id}`}
-              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 py-2 text-left text-[12px] font-medium tracking-[0.06em] text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-primary)]"
-            >
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <ListMusic
-                  className="h-4 w-4 shrink-0 text-[var(--accent-primary)] opacity-85"
-                  strokeWidth={1.6}
-                />
-                <span className="truncate">
-                  {tracksOpen ? t.albumTracksToggleClose : t.albumTracksToggleOpen}
-                </span>
-                <span className="font-editorial-meta shrink-0 text-[10px] tracking-[0.14em] text-[var(--ink-muted)]">
-                  · {String(album.tracks.length).padStart(2, '0')}
+            {/* Scoped 3D Perspective Container strictly for the Hardcover Case + Left Spine */}
+            <div className="album-stage-3d relative z-10 h-full w-full">
+              <div className="album-case-3d relative h-full w-full">
+              {/* True 3D Left Spine Thickness Face */}
+              <span
+                aria-hidden="true"
+                className="album-spine-3d flex items-center justify-center overflow-hidden rounded-l-[2px] border-y border-l"
+                style={{
+                  background: isFluctus
+                    ? 'linear-gradient(180deg, #E8F6FC 0%, #F5D5D9 52%, #C9E7F4 100%)'
+                    : 'linear-gradient(180deg, #E5DDF0 0%, #DDD2C0 54%, #CFC3DF 100%)',
+                  borderColor: isFluctus ? '#DFBAC0' : '#B7A9C8',
+                }}
+              >
+                <span
+                  className="vertical-marginalia font-editorial-meta text-[7px] font-medium tracking-[0.22em] opacity-75"
+                  style={{ color: isFluctus ? '#145C7A' : '#3E4650' }}
+                >
+                  {album.catalogNo}
                 </span>
               </span>
-              {tracksOpen ? (
-                <ChevronUp className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.6} />
-              ) : (
-                <ChevronDown className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.6} />
-              )}
-            </button>
 
-            {tracksOpen && (
+              {/* Front Cover Artwork + Cellophane Glare + Cardboard Thickness */}
               <div
-                id={`album-tracks-${album.id}`}
-                className="animate-fade-up border-t border-[var(--border-hairline)] pt-1"
+                className="sleeve-jacket-craft relative h-full w-full overflow-hidden rounded-[3px] border bg-white"
+                style={{
+                  borderColor: isFluctus ? '#F1C6CC' : '#CFC3D9',
+                }}
               >
-                <ol className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
-                  {album.tracks.map((track, idx) => {
-                    const isLastMobile = idx === album.tracks.length - 1;
-                    const isLastRowSm = idx >= lastRowStartSm;
-
-                    return (
-                      <li
-                        key={track.no}
-                        className={`flex items-center gap-2.5 border-[var(--border-hairline)] py-2.5 text-[12.5px] leading-snug tracking-[0.02em] ${
-                          isLastMobile ? 'border-b-0' : 'border-b'
-                        } ${isLastRowSm ? 'sm:border-b-0' : 'sm:border-b'}`}
-                      >
-                        <span className="font-editorial-num w-5 shrink-0 text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]">
-                          {track.no}
-                        </span>
-                        <span
-                          className={`min-w-0 flex-1 ${
-                            track.highlight
-                              ? 'font-medium text-[var(--ink-primary)]'
-                              : 'text-[var(--ink-secondary)]'
-                          }`}
-                        >
-                          {track.title}
-                        </span>
-                        {track.highlight && (
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
+                <AlbumArtwork
+                  albumId={album.id}
+                  title={album.title}
+                  catalogNo={album.catalogNo}
+                  year={album.year}
+                  artworkUrl={meta.artworkUrl}
+                  size="lg"
+                  imgClassName="album-cover-img transition-transform duration-700"
+                />
+                {/* Spine fold shadow & ridge */}
+                <span
+                  aria-hidden="true"
+                  className="sleeve-spine-crease pointer-events-none absolute inset-0"
+                />
+                {/* Diagonal acrylic/cellophane specular sheen */}
+                <span
+                  aria-hidden="true"
+                  className="sleeve-poly-sheen pointer-events-none absolute inset-0"
+                />
               </div>
-            )}
+              </div>
+            </div>
           </div>
+        </button>
+
+        <p className="mb-6 text-center text-[11px] tracking-[0.06em] text-[var(--ink-muted)] sm:text-left">
+          {t.albumThemeHint}
+        </p>
+
+        {/* Title & Concept */}
+        <div className="flex items-baseline justify-between gap-3">
+          <h3
+            className={`font-display-serif font-normal tracking-[0.04em] text-[var(--ink-primary)] ${
+              isFluctus
+                ? 'text-[34px] italic sm:text-[40px]'
+                : 'text-[32px] sm:text-[38px]'
+            }`}
+          >
+            {album.title}
+          </h3>
+          <span className="font-editorial-num shrink-0 text-[13px] tracking-[0.14em] text-[var(--ink-muted)]">
+            {album.releaseDate}
+          </span>
+        </div>
+
+        <p className="mt-1.5 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-secondary)] sm:text-[13px]">
+          {album.conceptTitle[lang]}
+        </p>
+
+        <p className="mt-3 text-[13px] leading-[1.85] tracking-[0.03em] text-[var(--ink-secondary)]">
+          {album.conceptBody[lang]}
+        </p>
+
+        {/* Expandable Tracklist Panel */}
+        <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+          <button
+            type="button"
+            onClick={() => setTracksOpen((prev) => !prev)}
+            aria-expanded={tracksOpen}
+            className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-between text-[12px] font-medium tracking-[0.08em] text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-primary)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Disc3 className="h-4 w-4 opacity-75" strokeWidth={1.5} />
+              <span>{tracksOpen ? t.albumTracksToggleClose : t.albumTracksToggleOpen}</span>
+            </span>
+            {tracksOpen ? (
+              <ChevronUp className="h-4 w-4 opacity-70" strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className="h-4 w-4 opacity-70" strokeWidth={1.5} />
+            )}
+          </button>
+
+          {tracksOpen && (
+            <div className="animate-fade-up mt-3">
+              <div className="flex flex-wrap gap-2">
+                {album.tracks.map((track) => (
+                  <span
+                    key={track.no}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] tracking-[0.03em] ${
+                      track.highlight
+                        ? 'border-[var(--border-accent)] bg-[var(--accent-sky-soft)] text-[var(--ink-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_0_var(--slab-edge-bottom)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-card-solid)] text-[var(--ink-secondary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_0_var(--slab-edge-right)]'
+                    }`}
+                  >
+                    <span className="font-editorial-num text-[10px] opacity-65">
+                      {track.no}
+                    </span>
+                    <span>{track.title}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Card footer */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 border-t border-[var(--border-hairline)] bg-[var(--surface-chip)] px-4 py-3.5 sm:gap-x-4 sm:gap-y-2 sm:px-7 lg:px-8">
-        <span className="font-editorial-meta whitespace-nowrap text-[10px] tracking-[0.08em] text-[var(--ink-muted)] sm:text-[10.5px] sm:tracking-[0.12em]">
+      {/* Bottom Catalog Metadata & Official Apple Music Link */}
+      <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-3.5">
+        <span className="font-editorial-meta text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)]">
           {album.label} · {album.catalogNo}
         </span>
 
@@ -220,10 +362,10 @@ function AlbumCard({
             href={meta.appleMusicUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium tracking-[0.04em] text-[var(--ink-secondary)] underline decoration-[var(--border-accent)] underline-offset-4 transition-colors hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)] sm:text-[11.5px]"
+            className="inline-flex min-h-[28px] items-center gap-1.5 text-[11px] font-medium tracking-[0.05em] text-[var(--ink-secondary)] underline decoration-[var(--border-hairline)] underline-offset-4 transition-colors hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
           >
             <span>{t.albumListenAppleMusic}</span>
-            <ExternalLink className="h-3 w-3 shrink-0 opacity-85" strokeWidth={1.6} />
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-80" strokeWidth={1.5} />
           </a>
         )}
       </div>
@@ -247,27 +389,21 @@ export function DiscographyShowcase({
       {/* Subtle desktop vertical-rl editorial anchor */}
       <span
         aria-hidden="true"
-        className="vertical-marginalia font-editorial-serif pointer-events-none absolute top-28 -right-8 hidden text-[10px] tracking-[0.42em] text-[var(--ink-muted)] opacity-50 xl:block"
+        className="vertical-marginalia font-editorial-serif pointer-events-none absolute top-28 -right-8 hidden text-[10px] tracking-[0.42em] text-[var(--ink-muted)] opacity-60 xl:block"
       >
         第一・第二作品集
       </span>
 
       {/* Minimal Editorial Section Header with Chapter Index */}
-      <div className="mb-10 flex flex-col gap-3 sm:mb-14 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3">
-          <ChapterEyebrow index="02" label="IN-FLIGHT SELECTION" />
-          <h2 className="font-editorial-serif text-[28px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[38px]">
-            {t.discographyTitle}
-          </h2>
-        </div>
-
-        <p className="font-editorial-meta hidden text-[10.5px] tracking-[0.2em] text-[var(--ink-muted)] uppercase sm:block">
-          CH 01 — CH 02 · AUDIO ARCHIVE
-        </p>
+      <div className="mb-10 flex flex-col gap-3 sm:mb-14">
+        <ChapterEyebrow index="02" label={t.discographyEyebrow} />
+        <h2 className="font-editorial-serif text-[28px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[38px]">
+          {t.discographyTitle}
+        </h2>
       </div>
 
       {/* Side-by-side on desktop, stacked on mobile with subtle stagger */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-9">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-10">
         {ALBUMS.map((album, idx) => (
           <RevealSection key={album.id} delayMs={idx * 75} className="h-full">
             <AlbumCard

@@ -15,13 +15,13 @@ const FADE_OUT_MS = 400;
 export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const rafRef = useRef<number | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
   const t = COPY[lang];
 
   const cancelFade = () => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+    if (fadeTimerRef.current !== null) {
+      window.clearInterval(fadeTimerRef.current);
+      fadeTimerRef.current = null;
     }
   };
 
@@ -35,21 +35,16 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
     cancelFade();
     const startMs = performance.now();
 
-    const step = (nowMs: number) => {
-      const progress = Math.min(1, (nowMs - startMs) / durationMs);
+    fadeTimerRef.current = window.setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startMs) / durationMs);
       const eased = 1 - Math.pow(1 - progress, 2);
-      const nextVol = Math.max(0, Math.min(1, from + (to - from) * eased));
-      audio.volume = nextVol;
+      audio.volume = Math.max(0, Math.min(1, from + (to - from) * eased));
 
-      if (progress < 1) {
-        rafRef.current = window.requestAnimationFrame(step);
-      } else {
-        rafRef.current = null;
+      if (progress >= 1) {
+        cancelFade();
         onDone?.();
       }
-    };
-
-    rafRef.current = window.requestAnimationFrame(step);
+    }, 32);
   };
 
   const stopImmediately = () => {
@@ -108,14 +103,18 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
     }
   };
 
-  // Strict zero backdrop-blur / filter: blur to keep scrolling silky at 60fps.
+  // Strict zero backdrop-blur; 3D extruded porcelain/night capsule
   const surfaceClass = isCelebration
-    ? 'border-[#7CC8E8]/40 bg-[#0C1F36] text-[#EEF6FC] hover:border-[#7CC8E8]'
-    : 'border-[var(--border-ticket)] bg-[var(--surface-card-solid)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]';
+    ? 'border-[#7CC8E8]/42 bg-gradient-to-b from-[#173A60] to-[#0E2440] text-[#EBF6FC] shadow-[inset_0_1px_0_rgba(202,238,255,0.3),0_3px_0_#1D517C,0_12px_20px_-10px_rgba(2,10,24,0.65)] hover:border-[#7CC8E8]/75'
+    : theme === 'valigia'
+      ? 'border-[#B6A7CE] bg-gradient-to-b from-[#FFFDF9] to-[#F3EDF8] text-[#2A2F35] shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_3px_0_#C7BBD9,0_12px_20px_-12px_rgba(96,82,122,0.3)] hover:border-[#3D6E8F]/65'
+      : 'border-[#84C6E0] bg-gradient-to-b from-[#FFFFFF] to-[#E8F6FC] text-[#0F2638] shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_3px_0_#9AD1E8,0_12px_20px_-12px_rgba(20,127,168,0.28)] hover:border-[#147FA8]/65';
 
   const barColorClass = isCelebration
     ? 'bg-[#7CC8E8]'
-    : 'bg-[var(--accent-primary)]';
+    : theme === 'valigia'
+      ? 'bg-[#3D6E8F]'
+      : 'bg-[#147FA8]';
 
   return (
     <>
@@ -130,14 +129,13 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
       <button
         id="sound-toggle-btn"
         type="button"
-        data-theme-mode={theme}
         onClick={() => {
           void handleToggle();
         }}
         aria-pressed={playing}
         aria-label={playing ? t.soundPauseAria : t.soundPlayAria}
-        className={`fixed right-3.5 z-40 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 shadow-[0_6px_18px_-12px_rgba(8,22,38,0.38)] transition-colors duration-200 active:scale-[0.98] sm:right-6 sm:min-h-[38px] sm:gap-2 sm:px-3.5 ${surfaceClass}`}
-        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        className={`fixed right-3.5 z-40 inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 transition-transform duration-150 active:translate-y-[2px] sm:right-6 sm:min-h-[38px] sm:px-3.5 ${surfaceClass}`}
+        style={{ bottom: 'max(0.85rem, env(safe-area-inset-bottom))' }}
       >
         <span aria-hidden="true" className="flex h-3 items-end gap-[2.5px]">
           <span
@@ -157,7 +155,7 @@ export function SoundToggle({ theme, lang, isCelebration }: SoundToggleProps) {
           />
         </span>
 
-        <span className="font-editorial-meta whitespace-nowrap text-[9.5px] font-medium tracking-[0.14em] sm:text-[10px] sm:tracking-[0.16em]">
+        <span className="font-editorial-meta text-[10px] font-medium tracking-[0.16em] whitespace-nowrap">
           {playing ? t.soundOnLabel : t.soundOffLabel}
         </span>
       </button>

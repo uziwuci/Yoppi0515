@@ -80,12 +80,6 @@
   font-display: swap;
 }
 
-/* ==========================================================================
-   FLIGHT 0515 · Design System Foundation
-   - Default (data-theme="fluctus"): Clear Sky（晴空早班机）
-   - Alternate (data-theme="valigia") & .flight-twilight-scope: Twilight（星夜红眼航班）
-   ========================================================================== */
-
 :root {
   --font-art-title: "Kaisei Decol", "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", serif;
   --font-script: "Pinyon Script", Georgia, serif;
@@ -97,117 +91,174 @@
   --font-user-body: "Shippori Mincho", "Noto Serif SC", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --font-system-prose: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
-  --safe-bottom-clear: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 
-  /* Clear Sky (晴空早班机 — data-theme="fluctus") */
-  --surface-page: #F2F8FC;
-  --surface-page-alt: #E7F3F9;
-  --surface-card: #FFFFFF;
+  /* Default Theme: Fluctus (2nd Album TECI-1839) — Clear sky porcelain, blush-pink frame, aqua light */
+  --surface-page: #F4FAFC;
+  --surface-page-alt: #EAF5F9;
+  --surface-card: rgba(255, 255, 255, 0.92);
   --surface-card-solid: #FFFFFF;
-  --surface-soft: #EDF6FB;
-  --surface-chip: #F4FAFD;
-  --surface-input: #F6FBFD;
-  --surface-header: #F2F8FC;
-  --surface-glass-nav: #F2F8FC;
+  --surface-soft: #EEF7FA;
+  --surface-glass-nav: rgba(234, 246, 250, 0.88);
 
-  --ink-primary: #0B253A;
-  --ink-secondary: #3E6075;
-  --ink-muted: #67879A;
+  --ink-primary: #0F2638;
+  --ink-secondary: #48697B;
+  --ink-muted: #7C9AA8;
 
-  --accent-primary: #0E78A3;
-  --accent-sky: #6AC1E6;
-  --accent-sky-soft: #E1F3FB;
-  --accent-silver: #C5DAE7;
-  --accent-frame: #F4D4D8;
-  --accent-frame-strong: #E4B5BC;
-  --accent-runway: #B98E46;
+  --accent-primary: #147FA8;
+  --accent-sky: #7CC8E8;
+  --accent-sky-soft: #D9F0F8;
+  --accent-frame: #F6D5D8;
+  --accent-frame-strong: #EAB8BE;
 
-  --btn-primary-bg: #0B253A;
-  --btn-primary-ink: #F5FBFF;
-  --btn-primary-hover: #123B5B;
+  --border-hairline: rgba(15, 38, 56, 0.12);
+  --border-accent: rgba(20, 127, 168, 0.3);
+  --border-frame: rgba(246, 213, 216, 0.95);
 
-  --border-hairline: rgba(11, 37, 58, 0.11);
-  --border-ticket: rgba(14, 120, 163, 0.22);
-  --border-perforation: rgba(14, 120, 163, 0.34);
-  --border-accent: rgba(14, 120, 163, 0.34);
-  --border-frame: rgba(244, 212, 216, 0.85);
-  --rule-line-color: rgba(14, 120, 163, 0.12);
+  /* 60fps Theme-Bound 3D Physical Material Tokens (Fluctus — Clear Sky Porcelain & Aqua) */
+  --slab-face: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 250, 254, 0.95) 100%);
+  --slab-edge-bottom: #B4DDF0;
+  --slab-edge-right: #CDEAF6;
+  --slab-edge-deep: #84C2DC;
+  --slab-rim-top: rgba(255, 255, 255, 0.98);
+  --slab-border: rgba(20, 127, 168, 0.24);
+  --slab-ambient: rgba(20, 127, 168, 0.18);
+  --slab-ambient-soft: rgba(20, 127, 168, 0.09);
+  --slab-backplate-bg: #E5F4FA;
+  --slab-backplate-border: rgba(20, 127, 168, 0.22);
 
-  /* Single crisp paper shadow — no muddy stacked depth */
-  --shadow-card: 0 10px 24px -18px rgba(11, 37, 58, 0.14), 0 1px 2px rgba(11, 37, 58, 0.04);
-  --shadow-ticket: 0 16px 34px -24px rgba(11, 37, 58, 0.18), 0 1px 3px rgba(11, 37, 58, 0.04);
+  --recess-bg: linear-gradient(180deg, #E2F2FA 0%, #F1F9FD 52%, #FFFFFF 100%);
+  --recess-border: rgba(20, 127, 168, 0.26);
+  --recess-shadow: inset 0 2px 5px rgba(14, 96, 132, 0.15), inset 0 -1px 0 rgba(255, 255, 255, 0.95);
 
-  /* Split-Flap Display */
-  --flap-top-bg: #FFFFFF;
-  --flap-bottom-bg: #EDF6FB;
-  --flap-border: rgba(14, 120, 163, 0.22);
-  --flap-hinge: rgba(11, 37, 58, 0.14);
-  --flap-ink: #0A253B;
-  --flap-sub-ink: #4A7188;
-  --flap-highlight: rgba(255, 255, 255, 0.72);
+  --btn-3d-face: linear-gradient(180deg, #FFFFFF 0%, #E7F6FC 100%);
+  --btn-3d-border: rgba(20, 127, 168, 0.36);
+  --btn-3d-edge: #7AC3DF;
+  --btn-3d-shadow: rgba(20, 127, 168, 0.22);
 
-  /* Surfaces */
-  --hero-bg: linear-gradient(180deg, #D5EFFB 0%, #E7F6FC 38%, #F2F9FC 76%, #F2F8FC 100%);
+  --btn-3d-ink-face: linear-gradient(180deg, #193E5A 0%, #0E2638 100%);
+  --btn-3d-ink-edge: #071622;
+  --btn-3d-ink-shadow: rgba(15, 38, 56, 0.28);
+
+  --orb-3d-bg: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #A9E3F8 36%, #147FA8 100%);
+  --orb-3d-idle: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF6FB 56%, #BBDCEB 100%);
+  --orb-3d-shadow: 0 3px 7px -2px rgba(20, 127, 168, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+
+  /* Sculpted 3D Cylindrical Drum Countdown (Fluctus) */
+  --drum-frame-bg: linear-gradient(180deg, #FFFFFF 0%, #EEF8FC 100%);
+  --drum-frame-edge: #B6DDF0;
+  --drum-well-bg: linear-gradient(180deg, #DCF0FA 0%, #F9FDFF 24%, #FFFFFF 50%, #F5FBFE 76%, #D7EDF8 100%);
+  --drum-well-border: rgba(20, 127, 168, 0.26);
+  --drum-ink: #0C2A40;
+
+  --shadow-record: 0 22px 42px -18px rgba(20, 127, 168, 0.26), 0 6px 14px -6px rgba(15, 38, 56, 0.14);
+  --shadow-card:
+    inset 0 1px 0 var(--slab-rim-top),
+    1px 1px 0 var(--slab-edge-right),
+    0 4px 0 var(--slab-edge-bottom),
+    0 16px 28px -16px var(--slab-ambient);
+
   --page-bg-image:
-    radial-gradient(1100px 480px at 14% 0%, rgba(106, 193, 230, 0.14), transparent 62%),
-    radial-gradient(820px 420px at 88% 12%, rgba(205, 235, 248, 0.22), transparent 58%),
-    linear-gradient(180deg, #F5FAFD 0%, #EFF7FB 52%, #F2F8FC 100%);
+    radial-gradient(1200px 560px at 14% 0%, rgba(124, 200, 232, 0.18), transparent 62%),
+    radial-gradient(900px 480px at 90% 18%, rgba(246, 213, 216, 0.26), transparent 60%),
+    linear-gradient(180deg, #F6FBFC 0%, #F0F8FB 52%, #F6FAFC 100%);
 }
 
-html[data-theme="valigia"],
-.flight-twilight-scope {
-  /* Twilight (星夜红眼航班 — data-theme="valigia" & 05.15 celebration hero) */
-  --surface-page: #081322;
-  --surface-page-alt: #0C1B30;
-  --surface-card: #0F2138;
-  --surface-card-solid: #10223A;
-  --surface-soft: #152B47;
-  --surface-chip: #132842;
-  --surface-input: #0B192C;
-  --surface-header: #081322;
-  --surface-glass-nav: #081322;
+html[data-theme="valigia"] {
+  /* Alternate Theme: la valigia (1st Album TECI-1797) — Warm archival paper, lavender accents, postmark lines */
+  --surface-page: #FAF8F3;
+  --surface-page-alt: #F3EFE4;
+  --surface-card: rgba(255, 253, 248, 0.96);
+  --surface-card-solid: #FFFDF8;
+  --surface-soft: #F4F0E6;
+  --surface-glass-nav: rgba(250, 247, 240, 0.9);
 
-  --ink-primary: #EEF6FC;
-  --ink-secondary: #A6C3D9;
-  --ink-muted: #7697B2;
+  --ink-primary: #24292E;
+  --ink-secondary: #5E6268;
+  --ink-muted: #8C8E91;
 
-  --accent-primary: #7CC8E8;
-  --accent-sky: #A8DDF5;
-  --accent-sky-soft: rgba(124, 200, 232, 0.14);
-  --accent-silver: rgba(196, 226, 244, 0.32);
-  --accent-frame: rgba(188, 176, 218, 0.42);
-  --accent-frame-strong: rgba(202, 190, 230, 0.65);
-  --accent-runway: #E5D1A2;
+  --accent-primary: #3D6E8F;
+  --accent-sky: #8EBAD2;
+  --accent-sky-soft: #E9F0F4;
+  --accent-frame: #D6CCE8;
+  --accent-frame-strong: #BCB0D4;
 
-  --btn-primary-bg: #7CC8E8;
-  --btn-primary-ink: #071626;
-  --btn-primary-hover: #9AD7F2;
+  --border-hairline: rgba(96, 82, 68, 0.15);
+  --border-accent: rgba(61, 110, 143, 0.3);
+  --border-frame: rgba(214, 204, 232, 0.95);
 
-  --border-hairline: rgba(166, 207, 232, 0.16);
-  --border-ticket: rgba(124, 200, 232, 0.26);
-  --border-perforation: rgba(124, 200, 232, 0.38);
-  --border-accent: rgba(124, 200, 232, 0.42);
-  --border-frame: rgba(188, 176, 218, 0.32);
-  --rule-line-color: rgba(124, 200, 232, 0.14);
+  /* 60fps Theme-Bound 3D Physical Material Tokens (la valigia — Warm Cardstock & Lavender Foil) */
+  --slab-face: linear-gradient(180deg, #FFFDF9 0%, #F7F2E7 100%);
+  --slab-edge-bottom: #CEC2DE;
+  --slab-edge-right: #DFD5EB;
+  --slab-edge-deep: #B5A5C9;
+  --slab-rim-top: rgba(255, 254, 250, 0.98);
+  --slab-border: rgba(122, 108, 146, 0.28);
+  --slab-ambient: rgba(96, 82, 122, 0.17);
+  --slab-ambient-soft: rgba(114, 96, 76, 0.09);
+  --slab-backplate-bg: #EFE9F5;
+  --slab-backplate-border: rgba(140, 122, 168, 0.28);
 
-  --shadow-card: 0 14px 30px -20px rgba(1, 7, 18, 0.62), 0 1px 0 rgba(196, 230, 248, 0.06);
-  --shadow-ticket: 0 20px 40px -26px rgba(1, 6, 16, 0.72);
+  --recess-bg: linear-gradient(180deg, #EBE4D6 0%, #F6F1E6 52%, #FFFDF8 100%);
+  --recess-border: rgba(120, 104, 88, 0.26);
+  --recess-shadow: inset 0 2px 5px rgba(84, 68, 52, 0.14), inset 0 -1px 0 rgba(255, 253, 248, 0.94);
 
-  /* Split-Flap Display (Night) */
-  --flap-top-bg: #152C49;
-  --flap-bottom-bg: #0D1E35;
-  --flap-border: rgba(124, 200, 232, 0.28);
-  --flap-hinge: rgba(4, 11, 22, 0.78);
-  --flap-ink: #F2F9FD;
-  --flap-sub-ink: #8CBAD6;
-  --flap-highlight: rgba(168, 221, 245, 0.16);
+  --btn-3d-face: linear-gradient(180deg, #FFFDF9 0%, #F3EEF9 100%);
+  --btn-3d-border: rgba(61, 110, 143, 0.36);
+  --btn-3d-edge: #B5A6CF;
+  --btn-3d-shadow: rgba(96, 82, 122, 0.2);
 
-  /* Surfaces */
-  --hero-bg: linear-gradient(180deg, #060F1D 0%, #0A182B 48%, #0E2038 82%, #081322 100%);
+  --btn-3d-ink-face: linear-gradient(180deg, #353E47 0%, #22272D 100%);
+  --btn-3d-ink-edge: #13161A;
+  --btn-3d-ink-shadow: rgba(36, 41, 46, 0.26);
+
+  --orb-3d-bg: radial-gradient(circle at 32% 28%, #FFFDF8 0%, #DCD2EE 38%, #477899 100%);
+  --orb-3d-idle: radial-gradient(circle at 32% 28%, #FFFDF8 0%, #F3EEE3 58%, #D3C8BC 100%);
+  --orb-3d-shadow: 0 3px 7px -2px rgba(96, 82, 122, 0.36), inset 0 1px 1px rgba(255, 253, 248, 0.92);
+
+  /* Warm Archival 3D Split-Flap Mechanical Clock (la valigia) */
+  --flap-frame-bg: linear-gradient(180deg, #FBF8F0 0%, #EFE8D8 100%);
+  --flap-frame-edge: #C9BDDC;
+  --flap-top-bg: linear-gradient(180deg, #FFFDF9 0%, #F8F3E8 100%);
+  --flap-bottom-bg: linear-gradient(180deg, #F3ECE0 0%, #FBF8F1 100%);
+  --flap-border: rgba(118, 102, 86, 0.32);
+  --flap-hinge: rgba(68, 56, 44, 0.32);
+  --flap-pin: #8B7B9E;
+  --flap-ink: #22272D;
+
+  --shadow-record: 0 22px 42px -18px rgba(84, 68, 104, 0.24), 0 6px 14px -6px rgba(64, 52, 38, 0.14);
+  --shadow-card:
+    inset 0 1px 0 var(--slab-rim-top),
+    1px 1px 0 var(--slab-edge-right),
+    0 4px 0 var(--slab-edge-bottom),
+    0 16px 28px -16px var(--slab-ambient);
+
   --page-bg-image:
-    radial-gradient(1000px 520px at 18% 0%, rgba(124, 200, 232, 0.10), transparent 60%),
-    radial-gradient(760px 420px at 86% 18%, rgba(229, 209, 162, 0.05), transparent 58%),
-    linear-gradient(180deg, #081322 0%, #0B192D 52%, #081322 100%);
+    radial-gradient(1000px 520px at 88% 8%, rgba(214, 204, 232, 0.24), transparent 62%),
+    radial-gradient(circle, rgba(102, 88, 72, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, #FAF8F3 0%, #F5F1E7 55%, #FAF8F3 100%);
+}
+
+.stage-celebration-3d {
+  --slab-face: linear-gradient(180deg, rgba(18, 43, 74, 0.94) 0%, rgba(11, 28, 52, 0.96) 100%);
+  --slab-edge-bottom: #1E507B;
+  --slab-edge-right: #286292;
+  --slab-edge-deep: #153A5C;
+  --slab-rim-top: rgba(186, 232, 250, 0.36);
+  --slab-border: rgba(124, 200, 232, 0.34);
+  --slab-ambient: rgba(2, 10, 24, 0.56);
+
+  --recess-bg: linear-gradient(180deg, #071426 0%, #0D223D 55%, #122C4D 100%);
+  --recess-border: rgba(124, 200, 232, 0.32);
+  --recess-shadow: inset 0 2px 6px rgba(2, 8, 18, 0.62), inset 0 -1px 0 rgba(124, 200, 232, 0.24);
+
+  --btn-3d-face: linear-gradient(180deg, #1A426C 0%, #102B4B 100%);
+  --btn-3d-border: rgba(165, 220, 242, 0.55);
+  --btn-3d-edge: #3A86B0;
+  --btn-3d-shadow: rgba(2, 10, 24, 0.54);
+
+  --orb-3d-bg: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #B4E7FA 40%, #2C8BB6 100%);
+  --orb-3d-idle: radial-gradient(circle at 32% 28%, #47789C 0%, #183558 60%, #0B1B30 100%);
+  --orb-3d-shadow: 0 3px 8px -2px rgba(124, 200, 232, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.72);
 }
 
 html[lang="zh-CN"] {
@@ -236,14 +287,17 @@ body {
   overflow-x: clip;
   background-color: var(--surface-page);
   color: var(--ink-primary);
-  transition: background-color 0.35s var(--ease-editorial), color 0.3s var(--ease-editorial);
+  transition: background-color 0.45s var(--ease-editorial), color 0.35s var(--ease-editorial);
 }
 
 .themed-canvas-surface {
-  background-color: var(--surface-page);
   background-image: var(--page-bg-image);
   background-size: auto;
-  transition: background-color 0.35s var(--ease-editorial);
+  transition: background 0.45s var(--ease-editorial);
+}
+
+html[data-theme="valigia"] .themed-canvas-surface {
+  background-size: auto, 22px 22px, auto;
 }
 
 /* ==========================================================================
@@ -297,206 +351,644 @@ body {
   font-feature-settings: "palt" 1;
 }
 
-.vertical-marginalia {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
+.hero-wordmark-fluctus {
+  background: linear-gradient(125deg, #0a2438 0%, #135a80 56%, #1e89b4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-wordmark-valigia {
+  background: linear-gradient(125deg, #21252b 0%, #3c434e 56%, #5e5370 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-wordmark-night {
+  background: linear-gradient(125deg, #ffffff 0%, #e6f4fc 54%, #efe0bc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* ==========================================================================
-   FLIGHT 0515 · Seamless 3-Band Boarding Pass & Perforation System
-   Uses radial-gradient true transparent cutouts so notches blend seamlessly
-   against any sky/night background with zero color leak.
+   60fps Hardware-Grade Pure CSS 3D Material System
+   Rule: NEVER animate box-shadow. Only transition transform & opacity.
    ========================================================================== */
 
-.bp-ticket {
-  --bp-surface: var(--surface-card-solid);
-  --bp-border: var(--border-ticket);
-  --bp-tear: var(--border-perforation);
-  display: flex;
-  flex-direction: column;
-}
-
-.bp-upper {
+.card-3d-slab {
   position: relative;
-  overflow: hidden;
-  background-color: var(--bp-surface);
-  border: 1px solid var(--bp-border);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
+  background: var(--slab-face);
+  border: 1px solid var(--slab-border);
+  box-shadow:
+    inset 0 1px 0 var(--slab-rim-top),
+    1.5px 1px 0 var(--slab-edge-right),
+    0 4px 0 var(--slab-edge-bottom),
+    0 16px 28px -16px var(--slab-ambient);
+  transition: transform 220ms var(--ease-editorial);
 }
 
-.bp-lower {
+.card-3d-slab-lg {
   position: relative;
-  overflow: hidden;
-  background-color: var(--bp-surface);
-  border: 1px solid var(--bp-border);
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
-  box-shadow: var(--shadow-ticket);
+  background: var(--slab-face);
+  border: 1px solid var(--slab-border);
+  box-shadow:
+    inset 0 1.5px 0 var(--slab-rim-top),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    2px 2px 0 var(--slab-edge-right),
+    0 6px 0 var(--slab-edge-bottom),
+    0 24px 40px -22px var(--slab-ambient);
+  transition: transform 240ms var(--ease-editorial);
 }
 
-.bp-perforation {
-  position: relative;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  margin-top: -0.5px;
-  margin-bottom: -0.5px;
-  background:
-    radial-gradient(
-      circle 10px at 0% 50%,
-      transparent 9.1px,
-      var(--bp-border) 9.4px,
-      var(--bp-border) 10.4px,
-      var(--bp-surface) 10.8px
-    ) left center / 51% 100% no-repeat,
-    radial-gradient(
-      circle 10px at 100% 50%,
-      transparent 9.1px,
-      var(--bp-border) 9.4px,
-      var(--bp-border) 10.4px,
-      var(--bp-surface) 10.8px
-    ) right center / 51% 100% no-repeat;
-}
-
-.bp-perforation-sm {
-  position: relative;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  margin-top: -0.5px;
-  margin-bottom: -0.5px;
-  background:
-    radial-gradient(
-      circle 8px at 0% 50%,
-      transparent 7.1px,
-      var(--bp-border) 7.4px,
-      var(--bp-border) 8.4px,
-      var(--bp-surface) 8.8px
-    ) left center / 51% 100% no-repeat,
-    radial-gradient(
-      circle 8px at 100% 50%,
-      transparent 7.1px,
-      var(--bp-border) 7.4px,
-      var(--bp-border) 8.4px,
-      var(--bp-surface) 8.8px
-    ) right center / 51% 100% no-repeat;
-}
-
-.bp-perforation-line {
-  width: 100%;
-  height: 1px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--bp-tear) 0 5px,
-    transparent 5px 10px
-  );
-}
-
-.bp-airmail-stripe {
-  height: 3px;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--accent-sky) 0 9px,
-    transparent 9px 15px,
-    var(--accent-silver) 15px 24px,
-    transparent 24px 30px
-  );
-}
-
-.bp-metallic-rule {
-  height: 1px;
+.card-3d-sheen {
   background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--accent-sky) 24%,
-    var(--accent-silver) 50%,
-    var(--accent-sky) 76%,
-    transparent 100%
+    126deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.08) 24%,
+    rgba(255, 255, 255, 0) 44%,
+    rgba(255, 255, 255, 0.09) 70%,
+    rgba(255, 255, 255, 0) 100%
   );
 }
 
-/* ==========================================================================
-   Airport Split-Flap Display (60fps, zero preserve-3d, zero idle repaint)
-   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  .card-3d-lift:hover {
+    transform: translateY(-3px);
+  }
+}
 
-.flap-cell {
+.card-3d-lift:active {
+  transform: translateY(1.5px);
+}
+
+/* 2-layer GPU transform-only 3D physical press button (zero box-shadow animation!) */
+.btn-3d-wrap {
   position: relative;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 7px;
-  border: 1px solid var(--flap-border);
-  background: linear-gradient(
-    180deg,
-    var(--flap-top-bg) 0%,
-    var(--flap-top-bg) 49.4%,
-    var(--flap-bottom-bg) 50.6%,
-    var(--flap-bottom-bg) 100%
-  );
-  color: var(--flap-ink);
-  box-shadow: inset 0 1px 0 var(--flap-highlight);
+  padding-bottom: 4px;
 }
 
-.flap-hinge {
+.btn-3d-base {
+  position: absolute;
+  inset: 4px 0 0 0;
+  border-radius: 9999px;
+  background-color: var(--btn-3d-edge);
+  box-shadow: 0 10px 20px -10px var(--btn-3d-shadow);
+  pointer-events: none;
+}
+
+.btn-3d-cap {
+  position: relative;
+  z-index: 1;
+  background: var(--btn-3d-face);
+  border: 1px solid var(--btn-3d-border);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+  transform: translateY(0);
+  transition: transform 150ms var(--ease-editorial), opacity 180ms ease;
+}
+
+.stage-celebration-3d .btn-3d-cap {
+  box-shadow: inset 0 1.5px 0 rgba(202, 238, 255, 0.36);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-3d-wrap:hover .btn-3d-cap:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+}
+
+.btn-3d-wrap:active .btn-3d-cap:not(:disabled),
+.btn-3d-cap:active:not(:disabled) {
+  transform: translateY(3.5px);
+}
+
+/* Tactile 3D pills & primary dark-ink buttons (static 3D bottom lip + GPU translateY press) */
+.btn-3d-ink {
+  background: var(--btn-3d-ink-face);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 3px 0 var(--btn-3d-ink-edge),
+    0 12px 20px -12px var(--btn-3d-ink-shadow);
+  transition: transform 160ms var(--ease-editorial), opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-3d-ink:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+}
+
+.btn-3d-ink:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn-3d-pill {
+  background: var(--btn-3d-face);
+  border: 1px solid var(--slab-border);
+  box-shadow:
+    inset 0 1px 0 var(--slab-rim-top),
+    0 2.5px 0 var(--slab-edge-bottom),
+    0 8px 16px -12px var(--slab-ambient);
+  transition: transform 160ms var(--ease-editorial), opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-3d-pill:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.btn-3d-pill:active:not(:disabled) {
+  transform: translateY(1.5px);
+}
+
+.btn-3d-pill-active {
+  background: var(--accent-sky-soft);
+  border: 1px solid var(--accent-primary);
+  box-shadow:
+    inset 0 2px 4px var(--slab-ambient-soft),
+    0 1px 0 var(--slab-rim-top);
+  transform: translateY(1px);
+}
+
+/* 3D Recessed groove wells (progress rail, form inputs, timeline tracks) */
+.recess-3d-well {
+  background: var(--recess-bg);
+  border: 1px solid var(--recess-border);
+  box-shadow: var(--recess-shadow);
+}
+
+/* 3D Glass Bead / Medallion Node */
+.orb-3d-node {
+  background: var(--orb-3d-bg);
+  box-shadow: var(--orb-3d-shadow);
+}
+
+.orb-3d-node-idle {
+  background: var(--orb-3d-idle);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    0 2px 4px -1px var(--slab-ambient);
+}
+
+/* Double-layer stacked 3D backing card (DailySongCard) */
+.stacked-card-3d {
+  position: relative;
+}
+
+.stacked-card-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(7px, 8px);
+  border-radius: 8px;
+  background-color: var(--slab-backplate-bg);
+  border: 1px solid var(--slab-backplate-border);
+  box-shadow: 0 14px 26px -18px var(--slab-ambient);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 3D Modal Pop-In Panel */
+@keyframes modal-3d-enter {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(16px) rotateX(6deg) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+.modal-3d-panel {
+  background: var(--slab-face);
+  border: 1px solid var(--slab-border);
+  box-shadow:
+    inset 0 1.5px 0 var(--slab-rim-top),
+    0 5px 0 var(--slab-edge-bottom),
+    0 28px 54px -22px rgba(9, 21, 38, 0.42);
+  animation: modal-3d-enter 320ms var(--ease-editorial) both;
+}
+
+/* ==========================================================================
+   Theme-Linked 3D Countdown Engines (Isolated Per-Digit Perspective)
+   1. la valigia: 4-Layer True 3D Split-Flap Mechanical Clock (rotateX)
+   2. Fluctus (default / Clear Sky): 3D Sculpted Cylindrical Drum Odometer
+   ========================================================================== */
+
+/* --- Mode 1: la valigia 4-layer true 3D Split-Flap --- */
+.splitflap-cell {
+  position: relative;
+  perspective: 420px;
+  isolation: isolate;
+  contain: layout style;
+  border-radius: 6px;
+  border: 1px solid var(--flap-border);
+  background: var(--flap-frame-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    1px 1px 0 var(--slab-edge-right),
+    0 3.5px 0 var(--flap-frame-edge),
+    0 9px 16px -10px var(--slab-ambient);
+}
+
+.splitflap-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.splitflap-top {
+  top: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--flap-top-bg);
+}
+
+.splitflap-bottom {
+  bottom: 0;
+  border-radius: 0 0 5px 5px;
+  background: var(--flap-bottom-bg);
+}
+
+.splitflap-glyph {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--flap-ink);
+  line-height: 1;
+}
+
+.splitflap-top .splitflap-glyph {
+  top: 0;
+}
+
+.splitflap-bottom .splitflap-glyph {
+  top: -100%;
+}
+
+.splitflap-flap-top {
+  z-index: 4;
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  animation: splitflap-fold-top 200ms cubic-bezier(0.55, 0.05, 0.85, 0.25) forwards;
+}
+
+.splitflap-flap-top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(64, 52, 42, 0.06) 0%, rgba(64, 52, 42, 0.22) 100%);
+  opacity: 0;
+  animation: splitflap-shade-in 200ms ease-in forwards;
+  pointer-events: none;
+}
+
+.splitflap-flap-bottom {
+  z-index: 5;
+  transform-origin: center top;
+  transform-style: preserve-3d;
+  transform: rotateX(90deg);
+  animation: splitflap-unfold-bottom 200ms cubic-bezier(0.18, 0.82, 0.32, 1) 195ms forwards;
+}
+
+.splitflap-flap-bottom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 65%);
+  opacity: 1;
+  animation: splitflap-glint-out 200ms ease-out 195ms forwards;
+  pointer-events: none;
+}
+
+.splitflap-hinge {
   position: absolute;
   top: 50%;
   left: 0;
   right: 0;
   height: 1px;
   transform: translateY(-0.5px);
-  background-color: var(--flap-hinge);
-  pointer-events: none;
+  background: var(--flap-hinge);
   z-index: 10;
+  pointer-events: none;
 }
 
-.flap-hinge::before,
-.flap-hinge::after {
+.splitflap-hinge::before,
+.splitflap-hinge::after {
   content: "";
   position: absolute;
   top: 50%;
-  width: 2px;
-  height: 5px;
-  transform: translateY(-50%);
-  background-color: var(--flap-hinge);
+  width: 2.5px;
+  height: 6px;
   border-radius: 1px;
+  transform: translateY(-50%);
+  background: var(--flap-pin);
 }
 
-.flap-hinge::before {
+.splitflap-hinge::before {
   left: 0;
 }
 
-.flap-hinge::after {
+.splitflap-hinge::after {
   right: 0;
 }
 
-@keyframes flap-tick {
+@keyframes splitflap-fold-top {
   0% {
-    opacity: 0.48;
-    transform: translateY(-9%) scaleY(0.86);
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes splitflap-unfold-bottom {
+  0% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+@keyframes splitflap-shade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splitflap-glint-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* --- Mode 2: Fluctus (2nd Album / Clear Sky) 3D Sculpted Cylindrical Drum --- */
+.drum3d-cell {
+  position: relative;
+  perspective: 360px;
+  isolation: isolate;
+  contain: layout style;
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--drum-frame-bg);
+  border: 1px solid var(--drum-well-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    1px 1px 0 var(--slab-edge-right),
+    0 3.5px 0 var(--drum-frame-edge),
+    0 9px 16px -10px var(--slab-ambient);
+}
+
+.drum3d-window {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--drum-well-bg);
+  box-shadow:
+    inset 0 3px 6px rgba(14, 96, 132, 0.14),
+    inset 0 -3px 6px rgba(14, 96, 132, 0.11);
+}
+
+.drum3d-arc-glaze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 127, 168, 0.14) 0%,
+    rgba(255, 255, 255, 0.34) 17%,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, 0) 68%,
+    rgba(20, 127, 168, 0.13) 100%
+  );
+}
+
+.drum3d-digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--drum-ink);
+  line-height: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.drum3d-out {
+  animation: drum3d-roll-out 390ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.drum3d-in {
+  animation: drum3d-roll-in 390ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes drum3d-roll-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0%, 0) rotateX(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -68%, -20px) rotateX(68deg) scale(0.88);
+  }
+}
+
+@keyframes drum3d-roll-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 68%, -20px) rotateX(-68deg) scale(0.88);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scaleY(1);
+    transform: translate3d(0, 0%, 0) rotateX(0deg) scale(1);
   }
 }
 
-.flap-digit-tick {
-  animation: flap-tick 220ms var(--ease-editorial) both;
+/* ==========================================================================
+   3D Discography Collector Hardcover Case & Preserved Sliding Vinyl Craft
+   ========================================================================== */
+
+.album-stage-3d {
+  perspective: 960px;
+}
+
+.vinyl-disc {
+  background:
+    radial-gradient(circle at center, transparent 0 40%, rgba(124, 200, 232, 0.08) 40.5% 41.2%, transparent 41.5% 63.2%, rgba(255, 255, 255, 0.09) 63.5% 64.1%, transparent 64.4% 84.4%, rgba(255, 255, 255, 0.08) 84.7% 85.2%, transparent 85.5% 100%),
+    repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 0.8px, rgba(9, 15, 22, 0) 1.5px, rgba(9, 15, 22, 0) 3.1px),
+    radial-gradient(circle at center, #121820 0 44%, #1A232E 60%, #10161E 86%, #1B232D 97%, #0B1016 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 3px rgba(9, 21, 38, 0.48),
+    0 18px 30px -14px rgba(15, 58, 86, 0.44);
+}
+
+.vinyl-disc-valigia {
+  background:
+    radial-gradient(circle at center, transparent 0 40%, rgba(214, 204, 232, 0.1) 40.5% 41.2%, transparent 41.5% 61.2%, rgba(255, 255, 255, 0.08) 61.5% 62.1%, transparent 62.4% 83.4%, rgba(255, 255, 255, 0.07) 83.7% 84.2%, transparent 84.5% 100%),
+    repeating-radial-gradient(circle at center, rgba(255, 248, 236, 0.045) 0px, rgba(255, 248, 236, 0.045) 0.8px, rgba(18, 16, 20, 0) 1.5px, rgba(18, 16, 20, 0) 3.1px),
+    radial-gradient(circle at center, #19171B 0 44%, #252128 60%, #161418 86%, #242026 97%, #100E12 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 240, 0.14),
+    inset 0 0 0 3px rgba(26, 20, 18, 0.5),
+    0 18px 30px -14px rgba(68, 52, 86, 0.42);
+}
+
+.vinyl-specular-sheen {
+  background: conic-gradient(
+    from 28deg at 50% 50%,
+    rgba(255, 255, 255, 0) 0deg,
+    rgba(255, 255, 255, 0.16) 26deg,
+    rgba(255, 255, 255, 0.04) 48deg,
+    rgba(255, 255, 255, 0) 86deg,
+    rgba(255, 255, 255, 0) 182deg,
+    rgba(255, 255, 255, 0.12) 208deg,
+    rgba(255, 255, 255, 0.03) 232deg,
+    rgba(255, 255, 255, 0) 270deg
+  );
+  mix-blend-mode: screen;
+}
+
+.album-case-3d {
+  transform-style: preserve-3d;
+  transform: rotateY(13deg) rotateX(2deg);
+  transition: transform 520ms var(--ease-editorial);
+}
+
+.album-spine-3d {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -16px;
+  width: 16px;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  backface-visibility: hidden;
+}
+
+.sleeve-jacket-craft {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    3px 0 0 rgba(255, 255, 255, 0.92),
+    4.5px 0 0 rgba(20, 127, 168, 0.18),
+    var(--shadow-record);
+}
+
+.sleeve-spine-crease {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 26, 38, 0.16) 0%,
+    rgba(255, 255, 255, 0.28) 3.5%,
+    rgba(15, 26, 38, 0.08) 7%,
+    rgba(255, 255, 255, 0.12) 9.5%,
+    rgba(255, 255, 255, 0) 16%
+  );
+}
+
+.sleeve-poly-sheen {
+  background: linear-gradient(
+    126deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 22%,
+    rgba(255, 255, 255, 0) 40%,
+    rgba(255, 255, 255, 0.11) 66%,
+    rgba(255, 255, 255, 0) 88%
+  );
+}
+
+.album-vinyl {
+  transform: translate3d(6%, -50%, 0);
+  transition: transform 620ms var(--ease-editorial);
+}
+
+.album-stage[data-disc-out="true"] .album-vinyl {
+  transform: translate3d(34%, -50%, 0);
+}
+
+.album-stage[data-disc-out="true"] .album-case-3d {
+  transform: rotateY(16deg) rotateX(3deg) translate3d(-4px, -3px, 0);
+}
+
+.album-stage[data-disc-out="true"] .album-vinyl-spin {
+  animation: vinyl-spin 16s linear infinite;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .album-stage:not([data-hover-suppressed="true"]):hover .album-vinyl {
+    transform: translate3d(34%, -50%, 0);
+  }
+
+  .album-stage:not([data-hover-suppressed="true"]):hover .album-case-3d {
+    transform: rotateY(16deg) rotateX(3deg) translate3d(-4px, -3px, 0);
+  }
+
+  .album-stage:not([data-hover-suppressed="true"]):hover .album-vinyl-spin {
+    animation: vinyl-spin 16s linear infinite;
+  }
+
+  .album-stage:not([data-hover-suppressed="true"]):hover .album-cover-img {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ==========================================================================
-   Aviation Ruled Lines & Wish Skin Palettes (Dual-Theme Safe)
+   Original Stationery Craft Utilities (No Washi Tape!)
    ========================================================================== */
+
+.paper-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.024;
+}
+
+.bunko-spine-shadow {
+  background: linear-gradient(
+    90deg,
+    rgba(64, 52, 38, 0.09) 0%,
+    rgba(64, 52, 38, 0.035) 36%,
+    rgba(64, 52, 38, 0) 100%
+  );
+}
 
 .page-ruled-normal {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
     transparent 29px,
-    var(--rule-line-color) 29px,
-    var(--rule-line-color) 30px
+    rgba(72, 102, 122, 0.115) 29px,
+    rgba(72, 102, 122, 0.115) 30px
   );
   background-position: 0 2px;
 }
@@ -506,183 +998,80 @@ body {
     to bottom,
     transparent 0,
     transparent 33px,
-    var(--rule-line-color) 33px,
-    var(--rule-line-color) 34px
+    rgba(72, 102, 122, 0.115) 33px,
+    rgba(72, 102, 122, 0.115) 34px
   );
   background-position: 0 2px;
 }
 
-.wish-skin-fluctus {
-  --wish-bg: #FFFFFF;
-  --wish-border: rgba(14, 120, 163, 0.2);
-  --wish-accent: #0E78A3;
-  --wish-ink: #0B253A;
-  --wish-body: #25455C;
-  --wish-meta: #5E8298;
-  --wish-divider: rgba(14, 120, 163, 0.14);
-  --wish-frame: rgba(244, 212, 216, 0.85);
-  --wish-stamp-bg: rgba(225, 243, 251, 0.72);
-  --wish-chip-bg: #F3F9FD;
-  --wish-chip-border: rgba(14, 120, 163, 0.24);
-  --wish-liked-bg: #FDF1F3;
-  --wish-liked-border: #E4B5BC;
-  --wish-liked-ink: #9E4E5A;
+.ticket-satin-sheen {
+  background: linear-gradient(
+    128deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(162, 218, 244, 0.09) 28%,
+    rgba(255, 255, 255, 0) 48%,
+    rgba(233, 213, 161, 0.06) 72%,
+    rgba(255, 255, 255, 0) 100%
+  );
 }
 
-.wish-skin-valigia {
-  --wish-bg: #FAFCFD;
-  --wish-border: rgba(61, 110, 143, 0.22);
-  --wish-accent: #3D6E8F;
-  --wish-ink: #1C2E3D;
-  --wish-body: #364B5C;
-  --wish-meta: #6B7F8F;
-  --wish-divider: rgba(61, 110, 143, 0.16);
-  --wish-frame: rgba(196, 212, 224, 0.78);
-  --wish-stamp-bg: rgba(229, 238, 245, 0.7);
-  --wish-chip-bg: #F2F6F9;
-  --wish-chip-border: rgba(61, 110, 143, 0.24);
-  --wish-liked-bg: #F0ECF8;
-  --wish-liked-border: #C4B7DC;
-  --wish-liked-ink: #5A4A7C;
+.ticket-notch-mask {
+  position: relative;
 }
 
-.wish-skin-page {
-  --wish-bg: #F9FCFE;
-  --wish-border: rgba(11, 37, 58, 0.14);
-  --wish-accent: #0E78A3;
-  --wish-ink: #102B40;
-  --wish-body: #2A495F;
-  --wish-meta: #608094;
-  --wish-divider: rgba(14, 120, 163, 0.14);
-  --wish-frame: rgba(14, 120, 163, 0.18);
-  --wish-stamp-bg: rgba(231, 243, 249, 0.8);
-  --wish-chip-bg: #EEF6FB;
-  --wish-chip-border: rgba(11, 37, 58, 0.16);
-  --wish-liked-bg: #E2F2FA;
-  --wish-liked-border: #7CC8E8;
-  --wish-liked-ink: #0E6A8F;
+.ticket-notch-mask::before,
+.ticket-notch-mask::after {
+  content: "";
+  position: absolute;
+  top: auto;
+  bottom: 66px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--surface-page);
+  border: 1px solid rgba(124, 200, 232, 0.34);
+  transform: translateY(50%);
+  pointer-events: none;
+  z-index: 20;
+  transition: background-color 0.45s var(--ease-editorial);
 }
 
-.wish-skin-live {
-  --bp-surface: #0C2138;
-  --bp-border: rgba(124, 200, 232, 0.34);
-  --bp-tear: rgba(124, 200, 232, 0.36);
-  --wish-bg: #0C2138;
-  --wish-border: rgba(124, 200, 232, 0.34);
-  --wish-accent: #7CC8E8;
-  --wish-ink: #F0F8FD;
-  --wish-body: #D2E8F5;
-  --wish-meta: #8EB8D1;
-  --wish-divider: rgba(124, 200, 232, 0.22);
-  --wish-frame: rgba(124, 200, 232, 0.24);
-  --wish-stamp-bg: rgba(124, 200, 232, 0.12);
-  --wish-chip-bg: rgba(255, 255, 255, 0.06);
-  --wish-chip-border: rgba(124, 200, 232, 0.32);
-  --wish-liked-bg: rgba(124, 200, 232, 0.22);
-  --wish-liked-border: #8CD2EE;
-  --wish-liked-ink: #EAF7FD;
+.ticket-notch-mask::before {
+  left: -9px;
 }
 
-html[data-theme="valigia"] .wish-skin-fluctus {
-  --wish-bg: #10243C;
-  --wish-border: rgba(124, 200, 232, 0.26);
-  --wish-accent: #86CEF0;
-  --wish-ink: #EEF6FC;
-  --wish-body: #C9DFEE;
-  --wish-meta: #80A4BE;
-  --wish-divider: rgba(124, 200, 232, 0.18);
-  --wish-frame: rgba(232, 194, 202, 0.34);
-  --wish-stamp-bg: rgba(124, 200, 232, 0.12);
-  --wish-chip-bg: rgba(124, 200, 232, 0.08);
-  --wish-chip-border: rgba(124, 200, 232, 0.28);
-  --wish-liked-bg: rgba(232, 178, 188, 0.18);
-  --wish-liked-border: rgba(232, 178, 188, 0.56);
-  --wish-liked-ink: #F8DADF;
+.ticket-notch-mask::after {
+  right: -9px;
 }
 
-html[data-theme="valigia"] .wish-skin-valigia {
-  --wish-bg: #12233B;
-  --wish-border: rgba(196, 186, 224, 0.3);
-  --wish-accent: #C7BBE3;
-  --wish-ink: #F1F6FC;
-  --wish-body: #CADAE8;
-  --wish-meta: #8C9FB8;
-  --wish-divider: rgba(196, 186, 224, 0.2);
-  --wish-frame: rgba(196, 186, 224, 0.28);
-  --wish-stamp-bg: rgba(196, 186, 224, 0.12);
-  --wish-chip-bg: rgba(196, 186, 224, 0.08);
-  --wish-chip-border: rgba(196, 186, 224, 0.32);
-  --wish-liked-bg: rgba(196, 186, 224, 0.2);
-  --wish-liked-border: rgba(208, 198, 234, 0.58);
-  --wish-liked-ink: #EFEAFA;
+/* 3D Origami Envelope Time Capsule */
+.envelope-3d-stage {
+  perspective: 540px;
 }
 
-html[data-theme="valigia"] .wish-skin-page {
-  --wish-bg: #0E2036;
-  --wish-border: rgba(166, 207, 232, 0.22);
-  --wish-accent: #7CC8E8;
-  --wish-ink: #EEF6FC;
-  --wish-body: #C5DCEC;
-  --wish-meta: #7C9EB8;
-  --wish-divider: rgba(166, 207, 232, 0.16);
-  --wish-frame: rgba(124, 200, 232, 0.24);
-  --wish-stamp-bg: rgba(124, 200, 232, 0.1);
-  --wish-chip-bg: rgba(166, 207, 232, 0.08);
-  --wish-chip-border: rgba(166, 207, 232, 0.26);
-  --wish-liked-bg: rgba(124, 200, 232, 0.2);
-  --wish-liked-border: rgba(124, 200, 232, 0.56);
-  --wish-liked-ink: #E5F6FE;
+.envelope-3d-flap {
+  transform-origin: top center;
+  transform: rotateX(10deg);
+  transition: transform 320ms var(--ease-editorial);
 }
 
-html[data-theme="valigia"] .wish-skin-live {
-  --bp-surface: #0A1B30;
-  --bp-border: rgba(229, 209, 162, 0.36);
-  --bp-tear: rgba(229, 209, 162, 0.38);
-  --wish-bg: #0A1B30;
-  --wish-border: rgba(229, 209, 162, 0.36);
-  --wish-accent: #E5D1A2;
-  --wish-ink: #F5F8FC;
-  --wish-body: #D6E4F0;
-  --wish-meta: #96B0C7;
-  --wish-divider: rgba(229, 209, 162, 0.24);
-  --wish-frame: rgba(229, 209, 162, 0.26);
-  --wish-stamp-bg: rgba(229, 209, 162, 0.12);
-  --wish-chip-bg: rgba(229, 209, 162, 0.08);
-  --wish-chip-border: rgba(229, 209, 162, 0.32);
-  --wish-liked-bg: rgba(229, 209, 162, 0.2);
-  --wish-liked-border: rgba(229, 209, 162, 0.64);
-  --wish-liked-ink: #FAF2DE;
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .envelope-3d-flap {
+    transform: rotateX(18deg);
+  }
 }
 
 /* ==========================================================================
-   On-Demand Lightweight CSS Animations (Zero JS RAF Loops)
+   On-Demand Lightweight CSS Animations (ZERO JS RAF Loops)
    ========================================================================== */
-
-@keyframes checkin-sweep {
-  0% {
-    transform: translateX(-130%) skewX(-18deg);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateX(230%) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-.checkin-beam {
-  animation: checkin-sweep 620ms var(--ease-editorial) forwards;
-}
 
 @keyframes hero-ring-expand {
   0% {
-    transform: translate(-50%, -50%) scale(0.35);
-    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0.56;
   }
   100% {
-    transform: translate(-50%, -50%) scale(1.9);
+    transform: translate(-50%, -50%) scale(2.1);
     opacity: 0;
   }
 }
@@ -691,22 +1080,37 @@ html[data-theme="valigia"] .wish-skin-live {
   animation: hero-ring-expand 920ms var(--ease-editorial) forwards;
 }
 
-@keyframes hero-milestone-beam {
+@keyframes hero-orb-rise {
   0% {
-    transform: translateX(-100%);
+    transform: translate(-50%, 0) scale(0.7);
     opacity: 0;
   }
-  22% {
-    opacity: 0.8;
+  20% {
+    opacity: 0.92;
   }
   100% {
-    transform: translateX(100%);
+    transform: translate(-50%, -180px) scale(1.15);
     opacity: 0;
   }
 }
 
-.hero-milestone-beam {
-  animation: hero-milestone-beam 900ms var(--ease-editorial) forwards;
+.hero-orb-rise {
+  animation: hero-orb-rise 1100ms var(--ease-editorial) forwards;
+}
+
+@keyframes hero-milestone-sweep {
+  0% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.hero-milestone-sweep {
+  animation: hero-milestone-sweep 960ms var(--ease-editorial) forwards;
 }
 
 @keyframes fade-up-soft {
@@ -721,13 +1125,13 @@ html[data-theme="valigia"] .wish-skin-live {
 }
 
 .animate-fade-up {
-  animation: fade-up-soft 0.45s var(--ease-editorial) both;
+  animation: fade-up-soft 0.5s var(--ease-editorial) both;
 }
 
 @keyframes toast-enter {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-12px);
   }
   to {
     opacity: 1;
@@ -736,7 +1140,7 @@ html[data-theme="valigia"] .wish-skin-live {
 }
 
 .animate-toast-enter {
-  animation: toast-enter 0.3s var(--ease-editorial) both;
+  animation: toast-enter 0.32s var(--ease-editorial) both;
 }
 
 @keyframes capsule-unseal {
@@ -751,10 +1155,51 @@ html[data-theme="valigia"] .wish-skin-live {
 }
 
 .animate-capsule-unseal {
-  animation: capsule-unseal 0.55s var(--ease-editorial) both;
+  animation: capsule-unseal 0.65s var(--ease-editorial) both;
 }
 
-/* SoundToggle active equalizer bars (transform-only, runs only while playing) */
+@keyframes seal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-seal-spin {
+  animation: seal-spin 42s linear infinite;
+}
+
+.vertical-marginalia {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.subtle-scroll::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+
+.subtle-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-hairline);
+  border-radius: 9999px;
+}
+
 @keyframes soundwave-bar {
   0%,
   100% {
@@ -783,55 +1228,36 @@ html[data-theme="valigia"] .wish-skin-live {
   animation: soundwave-bar 1.2s ease-in-out infinite 0.32s;
 }
 
-/* ==========================================================================
-   Scrollbars & Accessibility
-   ========================================================================== */
-
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-:focus-visible {
-  outline: 1.5px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-
-.subtle-scroll::-webkit-scrollbar {
-  height: 5px;
-  width: 5px;
-}
-
-.subtle-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--border-hairline);
-  border-radius: 9999px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-  .flap-digit-tick,
-  .checkin-beam,
-  .hero-ring-expand,
-  .hero-milestone-beam,
+  .album-vinyl-spin,
+  .animate-seal-spin,
   .animate-fade-up,
   .animate-toast-enter,
   .animate-capsule-unseal,
+  .modal-3d-panel,
+  .splitflap-flap-top,
+  .splitflap-flap-bottom,
+  .drum3d-out,
+  .drum3d-in,
+  .hero-ring-expand,
+  .hero-orb-rise,
+  .hero-milestone-sweep,
   .sound-bar-1,
   .sound-bar-2,
   .sound-bar-3 {
     animation: none !important;
+  }
+  .card-3d-slab,
+  .card-3d-slab-lg,
+  .btn-3d-cap,
+  .btn-3d-ink,
+  .btn-3d-pill,
+  .album-case-3d,
+  .album-vinyl,
+  .envelope-3d-flap {
+    transition: none !important;
   }
 }

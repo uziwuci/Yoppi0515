@@ -26,9 +26,9 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
     return (
       <span
         aria-hidden="true"
-        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[3px] border border-[#E8C5CB] bg-gradient-to-br from-[#EAF8FD] via-white to-[#FDF3F5] p-[5px]"
+        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[4px] border border-[#E8C5CB] bg-gradient-to-br from-[#EAF8FD] via-white to-[#FDF3F5] p-[5px] shadow-[0_2px_0_#E6B9C2]"
       >
-        <span className="pointer-events-none absolute inset-[2.5px] rounded-[1.5px] border border-[#F6D5D8]" />
+        <span className="pointer-events-none absolute inset-[2.5px] rounded-[2px] border border-[#F6D5D8]" />
         <span className="relative flex items-center justify-between">
           <span className="h-[1.5px] w-3 rounded-full bg-[#7CC8E8]/80" />
           <span className="h-[2.5px] w-[2.5px] rounded-full border border-[#D99BA5]" />
@@ -46,28 +46,26 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
     return (
       <span
         aria-hidden="true"
-        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[3px] border border-[#C8D4DE] bg-[#F7FAFC] p-[5px]"
+        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[4px] border border-[#D4C7E0] bg-[#FCF9F1] p-[5px] shadow-[0_2px_0_#C9BDDA]"
       >
-        <span className="pointer-events-none absolute inset-[2.5px] rounded-[1.5px] border border-[#9E90BA]/45" />
-        <span className="relative flex items-center justify-between border-b border-dashed border-[#3D6E8F]/35 pb-1">
-          <span className="h-[1.5px] w-3.5 rounded-full bg-[#3D6E8F]/60" />
-          <span className="h-[1.5px] w-2 rounded-full bg-[#9E90BA]/65" />
+        {/* Clean lavender-foil top archival trim (no washi tape) */}
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#D6CCE8] via-[#B6A5CE] to-[#D6CCE8]" />
+        <span className="relative mt-1 border-b border-dashed border-[#CEC2AC] pb-1">
+          <span className="block h-[1.5px] w-4 rounded-full bg-[#8D8475]/55" />
         </span>
         <span className="relative flex flex-col gap-[2.5px]">
-          <span className="h-[1.5px] w-5 rounded-full bg-[#3D6E8F]/40" />
-          <span className="h-[1.5px] w-3.5 rounded-full bg-[#9E90BA]/45" />
+          <span className="h-[1.5px] w-5 rounded-full bg-[#5D5952]/35" />
+          <span className="h-[1.5px] w-3.5 rounded-full bg-[#5D5952]/25" />
         </span>
-        {/* Mini circular postmark ring dot */}
         <svg
-          viewBox="0 0 20 20"
-          className="pointer-events-none absolute right-[3px] bottom-[7px] h-[13px] w-[13px]"
+          viewBox="0 0 24 24"
+          className="pointer-events-none absolute right-[2px] bottom-[8px] h-[15px] w-[15px] -rotate-12 text-[#5D6E7D]/45"
           fill="none"
         >
-          <circle cx="10" cy="10" r="7.5" stroke="#3D6E8F" strokeOpacity="0.65" strokeWidth="1" />
-          <circle cx="10" cy="10" r="4.6" stroke="#9E90BA" strokeOpacity="0.7" strokeWidth="0.7" strokeDasharray="1.6 1.3" />
-          <circle cx="10" cy="10" r="1.4" fill="#9E90BA" fillOpacity="0.85" />
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="12" cy="12" r="6" stroke="currentColor" strokeWidth="0.7" strokeDasharray="1.8 1.4" />
         </svg>
-        <span className="relative h-[1px] w-full border-t border-dashed border-[#3D6E8F]/30" />
+        <span className="relative h-[1px] w-full border-t border-dashed border-[#CEC2AC]" />
       </span>
     );
   }
@@ -76,20 +74,20 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
     return (
       <span
         aria-hidden="true"
-        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[3px] border border-[#C6D8E4] bg-[#F6FAFD] py-[5px] pr-[5px] pl-[9px]"
+        className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[4px] border border-[#D6CEBC] bg-[#FAF8F1] py-[5px] pr-[5px] pl-[9px] shadow-[0_2px_0_#C9C0AC]"
       >
-        <span className="pointer-events-none absolute inset-y-0 left-0 w-[6px] bg-[#E3F0F7]" />
-        <span className="pointer-events-none absolute inset-y-0 left-[6px] w-px bg-[#0E78A3]/25" />
+        <span className="bunko-spine-shadow pointer-events-none absolute inset-y-0 left-0 w-[8px]" />
+        <span className="pointer-events-none absolute inset-y-0 left-[5px] w-px bg-[#A99E8B]/40" />
         <span className="relative flex justify-end">
-          <span className="h-[1.5px] w-3 rounded-full bg-[#0E78A3]/55" />
+          <span className="h-[1.5px] w-3 rounded-full bg-[#3D6E8F]/55" />
         </span>
         <span className="relative flex flex-col gap-[5px]">
-          <span className="h-px w-full bg-[#0B253A]/18" />
-          <span className="h-px w-full bg-[#0B253A]/18" />
-          <span className="h-px w-full bg-[#0B253A]/18" />
-          <span className="h-px w-full bg-[#0B253A]/18" />
+          <span className="h-px w-full bg-[#48667A]/22" />
+          <span className="h-px w-full bg-[#48667A]/22" />
+          <span className="h-px w-full bg-[#48667A]/22" />
+          <span className="h-px w-full bg-[#48667A]/22" />
         </span>
-        <span className="relative h-[1px] w-4 rounded-full bg-[#0E78A3]/35" />
+        <span className="relative h-[1px] w-4 rounded-full bg-[#8C9194]/35" />
       </span>
     );
   }
@@ -97,9 +95,9 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[3px] border border-[#7CC8E8]/40 bg-gradient-to-br from-[#081527] via-[#0D213B] to-[#0B1B31] p-[4px]"
+      className="relative flex h-[54px] w-[42px] shrink-0 flex-col justify-between overflow-hidden rounded-[4px] border border-[#7CC8E8]/42 bg-gradient-to-br from-[#081527] via-[#0D213B] to-[#0B1B31] p-[4px] shadow-[0_2px_0_#163F64]"
     >
-      <span className="pointer-events-none absolute inset-[2px] rounded-[1.5px] border border-[#9CCBE2]/30" />
+      <span className="pointer-events-none absolute inset-[2px] rounded-[2px] border border-[#9CCBE2]/30" />
       <span className="relative flex items-center justify-between pt-[1px]">
         <span className="h-[1.5px] w-3 rounded-full bg-[#7CC8E8]/60" />
         <span className="h-[1.5px] w-2 rounded-full bg-[#E9D5A1]/70" />
@@ -109,7 +107,6 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
           <span className="h-[1.5px] w-4 rounded-full bg-[#DCEEF9]/65" />
           <span className="h-[1.5px] w-3 rounded-full bg-[#7CC8E8]/40" />
         </span>
-        {/* Mini vertical barcode */}
         <span className="flex flex-col gap-[1.5px] opacity-60">
           <span className="h-[1px] w-[4px] bg-[#8ECEEC]" />
           <span className="h-[1.5px] w-[4px] bg-[#8ECEEC]" />
@@ -118,7 +115,6 @@ function SkinMiniThumbnail({ skin }: { skin: WishSkin }) {
           <span className="h-[1px] w-[4px] bg-[#8ECEEC]" />
         </span>
       </span>
-      {/* Mini tear line & stub cutouts */}
       <span className="relative mb-[4px] border-t border-dashed border-[#7CC8E8]/45 pt-[3px]">
         <span className="block h-[1.5px] w-3.5 rounded-full bg-[#DCEEF9]/50" />
       </span>
@@ -233,244 +229,233 @@ export function WriteWishModal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[#06111F]/62 backdrop-blur-[3px]"
+        className="absolute inset-0 bg-[#091526]/55 backdrop-blur-[4px]"
       />
 
-      <div className="animate-fade-up relative z-10 flex max-h-[90svh] w-full max-w-xl flex-col overflow-hidden rounded-[12px] border border-[var(--border-ticket)] bg-[var(--surface-card-solid)] shadow-[0_20px_48px_-24px_rgba(6,17,31,0.5)]">
-        <div aria-hidden="true" className="bp-airmail-stripe w-full shrink-0" />
+      <div className="modal-3d-panel relative z-10 max-h-[90svh] w-full max-w-xl overflow-y-auto rounded-[12px] p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+          <div>
+            <h3
+              id="write-wish-title"
+              className="font-editorial-serif text-[20px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[22px]"
+            >
+              {t.writeModalTitle}
+            </h3>
+            <p className="mt-1 text-[12px] tracking-[0.04em] text-[var(--ink-muted)]">
+              {t.writeModalSub}
+            </p>
+          </div>
 
-        <div className="subtle-scroll min-h-0 flex-1 overflow-y-auto p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-            <div>
-              <p className="font-editorial-meta text-[9.5px] font-medium tracking-[0.24em] text-[var(--accent-primary)] uppercase">
-                FLIGHT YP-0515 · AIR MAIL DISPATCH
-              </p>
-              <h3
-                id="write-wish-title"
-                className="font-editorial-serif mt-1 text-[20px] font-normal tracking-[0.08em] text-[var(--ink-primary)] sm:text-[22px]"
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.closeAria}
+            className="btn-3d-pill inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+          >
+            <X className="h-4 w-4" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          {/* Nickname — 3D Recessed Groove Input */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
+              <label htmlFor="wish-nickname" className="font-medium tracking-[0.06em] text-[var(--ink-primary)]">
+                {t.nicknameLabel}
+              </label>
+              <div className="flex items-center gap-2.5">
+                {!isAnonymous && (
+                  <span className="font-editorial-num text-[11px] text-[var(--ink-muted)]">
+                    {nickCount}/20
+                  </span>
+                )}
+                <button
+                  id="wish-anonymous-toggle"
+                  type="button"
+                  role="switch"
+                  aria-checked={isAnonymous}
+                  onClick={handleToggleAnonymous}
+                  className={`inline-flex min-h-[28px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-[0.03em] ${
+                    isAnonymous
+                      ? 'btn-3d-pill-active text-[var(--accent-primary)]'
+                      : 'btn-3d-pill text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${
+                      isAnonymous ? 'bg-[var(--accent-primary)]' : 'bg-[var(--ink-muted)]/45'
+                    }`}
+                  />
+                  <span>{t.anonymousToggleLabel}</span>
+                </button>
+              </div>
+            </div>
+            <input
+              id="wish-nickname"
+              type="text"
+              disabled={isAnonymous}
+              value={nickname}
+              onChange={(e) => {
+                setNickname(e.target.value);
+                setErrorMsg(null);
+              }}
+              maxLength={30}
+              placeholder={isAnonymous ? t.anonymousPlaceholder : t.nicknamePlaceholder}
+              className="recess-3d-well min-h-[44px] w-full rounded-[6px] px-3.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+            />
+          </div>
+
+          {/* Japanese Quick Stamps — 3D Tactile Chips */}
+          <div>
+            <p className="mb-2 text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)]">
+              {t.stampsLabel}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_STAMPS.map((stamp) => (
+                <button
+                  key={stamp}
+                  type="button"
+                  onClick={() => handleInsertStamp(stamp)}
+                  className="btn-3d-pill min-h-[34px] cursor-pointer rounded-full px-3 text-[11.5px] tracking-[0.03em] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                >
+                  {stamp}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Message — 3D Recessed Groove Textarea */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between text-[12px]">
+              <label htmlFor="wish-message" className="font-medium tracking-[0.06em] text-[var(--ink-primary)]">
+                {t.messageLabel}
+              </label>
+              <span
+                className={`font-editorial-num text-[11px] ${
+                  msgCount > 200 ? 'text-rose-600' : 'text-[var(--ink-muted)]'
+                }`}
               >
-                {t.writeModalTitle}
-              </h3>
-              <p className="mt-1 text-[12px] tracking-[0.04em] text-[var(--ink-muted)]">
-                {t.writeModalSub}
-              </p>
+                {msgCount}/200
+              </span>
+            </div>
+            <textarea
+              id="wish-message"
+              rows={4}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setErrorMsg(null);
+              }}
+              placeholder={t.messagePlaceholder}
+              className="recess-3d-well w-full resize-none rounded-[6px] px-3.5 py-3 text-[14px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+            />
+          </div>
+
+          {/* Skin Selector — 3D Raised / Pressed Tiles */}
+          <div>
+            <p className="mb-2 text-[12px] font-medium tracking-[0.06em] text-[var(--ink-primary)]">
+              {t.skinLabel}
+            </p>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {SKIN_OPTIONS.map((opt) => {
+                const active = skin === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setSkin(opt)}
+                    className={`flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2 text-left transition-transform duration-150 active:translate-y-[1.5px] ${
+                      active
+                        ? 'btn-3d-pill-active'
+                        : 'btn-3d-pill'
+                    }`}
+                  >
+                    <SkinMiniThumbnail skin={opt} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12px] font-medium text-[var(--ink-primary)]">
+                        {SKIN_META[opt].label[lang]}
+                      </span>
+                      <span className="block truncate text-[10.5px] text-[var(--ink-muted)]">
+                        {SKIN_META[opt].caption[lang]}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Time Capsule Switch */}
+          <div className="recess-3d-well flex items-start justify-between gap-4 rounded-[8px] border-dashed p-4">
+            <div className="flex items-start gap-2.5">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.5} />
+              <div>
+                <p className="text-[12.5px] font-medium tracking-[0.04em] text-[var(--ink-primary)]">
+                  {t.capsuleToggleTitle}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                  {pastBirthday ? t.capsuleDisabledAfterBirthday : t.capsuleToggleDesc}
+                </p>
+              </div>
             </div>
 
             <button
+              id="capsule-toggle-switch"
               type="button"
-              onClick={onClose}
-              aria-label={t.closeAria}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+              role="switch"
+              disabled={pastBirthday}
+              aria-checked={isCapsule && !pastBirthday}
+              onClick={() => setIsCapsule((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                isCapsule && !pastBirthday
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-page-alt)]'
+              } disabled:opacity-45`}
             >
-              <X className="h-4 w-4" strokeWidth={1.5} />
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                  isCapsule && !pastBirthday ? 'translate-x-5.5' : 'translate-x-1'
+                }`}
+              />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            {/* Nickname (Optional + One-tap Anonymous Toggle) */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
-                <label htmlFor="wish-nickname" className="font-medium tracking-[0.06em] text-[var(--ink-primary)]">
-                  {t.nicknameLabel}
-                </label>
-                <div className="flex items-center gap-2.5">
-                  {!isAnonymous && (
-                    <span className="font-editorial-num text-[11px] text-[var(--ink-muted)]">
-                      {nickCount}/20
-                    </span>
-                  )}
-                  <button
-                    id="wish-anonymous-toggle"
-                    type="button"
-                    role="switch"
-                    aria-checked={isAnonymous}
-                    onClick={handleToggleAnonymous}
-                    className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[0.03em] transition-colors ${
-                      isAnonymous
-                        ? 'border-[var(--accent-primary)] bg-[var(--accent-sky-soft)] text-[var(--accent-primary)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--surface-chip)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${
-                        isAnonymous ? 'bg-[var(--accent-primary)]' : 'bg-[var(--ink-muted)] opacity-55'
-                      }`}
-                    />
-                    <span>{t.anonymousToggleLabel}</span>
-                  </button>
-                </div>
-              </div>
-              <input
-                id="wish-nickname"
-                type="text"
-                disabled={isAnonymous}
-                value={nickname}
-                onChange={(e) => {
-                  setNickname(e.target.value);
-                  setErrorMsg(null);
-                }}
-                maxLength={30}
-                placeholder={isAnonymous ? t.anonymousPlaceholder : t.nicknamePlaceholder}
-                className="min-h-[44px] w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-input)] px-3.5 text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
-              />
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#9E4553]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span>{errorMsg}</span>
             </div>
+          )}
 
-            {/* Japanese Quick Stamps */}
-            <div>
-              <p className="mb-2 text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)]">
-                {t.stampsLabel}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_STAMPS.map((stamp) => (
-                  <button
-                    key={stamp}
-                    type="button"
-                    onClick={() => handleInsertStamp(stamp)}
-                    className="min-h-[34px] rounded-full border border-[var(--border-hairline)] bg-[var(--surface-chip)] px-3 text-[11.5px] tracking-[0.03em] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-sky-soft)] hover:text-[var(--ink-primary)]"
-                  >
-                    {stamp}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {/* Footer Submit Row */}
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[var(--border-hairline)] pt-4 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-3d-pill inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-6 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              {t.cancelBtn}
+            </button>
 
-            {/* Message */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between text-[12px]">
-                <label htmlFor="wish-message" className="font-medium tracking-[0.06em] text-[var(--ink-primary)]">
-                  {t.messageLabel}
-                </label>
-                <span
-                  className={`font-editorial-num text-[11px] ${
-                    msgCount > 200
-                      ? 'text-[#A33648] [[data-theme=valigia]_&]:text-[#F7BAC4]'
-                      : 'text-[var(--ink-muted)]'
-                  }`}
-                >
-                  {msgCount}/200
-                </span>
-              </div>
-              <textarea
-                id="wish-message"
-                rows={4}
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  setErrorMsg(null);
-                }}
-                placeholder={t.messagePlaceholder}
-                className="w-full resize-none rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-input)] px-3.5 py-3 text-[14px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
-              />
-            </div>
-
-            {/* Skin Selector */}
-            <div>
-              <p className="mb-2 text-[12px] font-medium tracking-[0.06em] text-[var(--ink-primary)]">
-                {t.skinLabel}
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {SKIN_OPTIONS.map((opt) => {
-                  const active = skin === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setSkin(opt)}
-                      className={`flex min-h-[54px] items-center gap-3 rounded-[6px] border px-3 py-2 text-left transition-colors ${
-                        active
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-sky-soft)] ring-1 ring-[var(--accent-primary)]/25'
-                          : 'border-[var(--border-hairline)] bg-[var(--surface-chip)] hover:border-[var(--border-accent)]'
-                      }`}
-                    >
-                      <SkinMiniThumbnail skin={opt} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-medium text-[var(--ink-primary)]">
-                          {SKIN_META[opt].label[lang]}
-                        </span>
-                        <span className="block truncate text-[10.5px] text-[var(--ink-muted)]">
-                          {SKIN_META[opt].caption[lang]}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Time Capsule Switch */}
-            <div className="flex items-start justify-between gap-4 rounded-[8px] border border-dashed border-[var(--border-accent)] bg-[var(--surface-soft)] p-4">
-              <div className="flex items-start gap-2.5">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.5} />
-                <div>
-                  <p className="text-[12.5px] font-medium tracking-[0.04em] text-[var(--ink-primary)]">
-                    {t.capsuleToggleTitle}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                    {pastBirthday ? t.capsuleDisabledAfterBirthday : t.capsuleToggleDesc}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                id="capsule-toggle-switch"
-                type="button"
-                role="switch"
-                disabled={pastBirthday}
-                aria-checked={isCapsule && !pastBirthday}
-                onClick={() => setIsCapsule((prev) => !prev)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
-                  isCapsule && !pastBirthday
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
-                    : 'border-[var(--border-accent)] bg-[var(--border-hairline)]'
-                } disabled:opacity-45`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
-                    isCapsule && !pastBirthday
-                      ? 'translate-x-[22px] bg-[var(--btn-primary-ink)]'
-                      : 'translate-x-1 bg-[var(--ink-secondary)]'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {errorMsg && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-[6px] border border-[#E8B2BA] bg-[#FDF1F3] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#9E3A4A] [[data-theme=valigia]_&]:border-[#E8A0AC]/45 [[data-theme=valigia]_&]:bg-[#E8A0AC]/14 [[data-theme=valigia]_&]:text-[#FBE0E4]"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {/* Footer Submit Row */}
-            <div className="flex flex-col-reverse gap-2.5 border-t border-[var(--border-hairline)] pt-4 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card-solid)] px-6 text-[12px] font-medium tracking-[0.08em] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--ink-primary)]"
-              >
-                {t.cancelBtn}
-              </button>
-
-              <button
-                id="submit-wish-btn"
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--btn-primary-bg)] px-7 text-[12px] font-medium tracking-[0.1em] text-[var(--btn-primary-ink)] transition-colors hover:bg-[var(--btn-primary-hover)] disabled:opacity-60"
-              >
-                {submitting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                ) : (
-                  <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                )}
-                <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
-              </button>
-            </div>
-          </form>
-        </div>
+            <button
+              id="submit-wish-btn"
+              type="submit"
+              disabled={submitting}
+              className="btn-3d-ink inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full px-7 text-[12px] font-medium tracking-[0.1em] disabled:opacity-60"
+            >
+              {submitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+              ) : (
+                <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+              )}
+              <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
