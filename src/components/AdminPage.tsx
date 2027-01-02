@@ -132,6 +132,48 @@ function formatMonthDay(isoDate: string): string {
   return isoDate.length >= 10 ? isoDate.slice(5, 10) : isoDate;
 }
 
+function formatAdminWishLabel(item: {
+  id: number;
+  status: WishStatus;
+  display_no?: number | null;
+}): string {
+  if (
+    item.status === 'approved' &&
+    typeof item.display_no === 'number' &&
+    Number.isFinite(item.display_no) &&
+    item.display_no > 0
+  ) {
+    return `NO.${formatWishNumber(item.display_no)}`;
+  }
+  return `#${item.id}`;
+}
+
+function removeWishAndReindex(
+  list: AdminWishItem[],
+  removed: AdminWishItem,
+): AdminWishItem[] {
+  const removedNo =
+    removed.status === 'approved' &&
+    typeof removed.display_no === 'number' &&
+    removed.display_no > 0
+      ? removed.display_no
+      : null;
+  return list
+    .filter((w) => w.id !== removed.id)
+    .map((w) => {
+      if (
+        removedNo !== null &&
+        w.status === 'approved' &&
+        typeof w.display_no === 'number' &&
+        w.display_no > removedNo
+      ) {
+        const nextNo = w.display_no - 1;
+        return { ...w, display_no: nextNo, wish_number: nextNo };
+      }
+      return w;
+    });
+}
+
 function normalizeWordKey(input: string): string {
   return input
     .normalize('NFKC')
@@ -672,13 +714,13 @@ export default function AdminPage() {
     setConfirmDeleteId(null);
     try {
       await approveAdminWish(item.id);
-      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setWishes((prev) => removeWishAndReindex(prev, item));
       setCounts((prev) => ({
         ...prev,
         [item.status]: Math.max(0, prev[item.status] - 1),
         approved: item.status === 'approved' ? prev.approved : prev.approved + 1,
       }));
-      flashNotice(`已通过 NO.${formatWishNumber(item.wish_number)}`);
+      flashNotice(`已通过 ${formatAdminWishLabel(item)}`);
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
@@ -702,13 +744,13 @@ export default function AdminPage() {
     setConfirmDeleteId(null);
     try {
       await hideAdminWish(item.id);
-      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setWishes((prev) => removeWishAndReindex(prev, item));
       setCounts((prev) => ({
         ...prev,
         [item.status]: Math.max(0, prev[item.status] - 1),
         hidden: item.status === 'hidden' ? prev.hidden : prev.hidden + 1,
       }));
-      flashNotice(`已隐藏 NO.${formatWishNumber(item.wish_number)}，可在「已隐藏」中二审`);
+      flashNotice(`已隐藏 ${formatAdminWishLabel(item)}，可在「已隐藏」中二审`);
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
@@ -732,13 +774,13 @@ export default function AdminPage() {
     setConfirmDeleteId(null);
     try {
       await restoreAdminWish(item.id);
-      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setWishes((prev) => removeWishAndReindex(prev, item));
       setCounts((prev) => ({
         ...prev,
         [item.status]: Math.max(0, prev[item.status] - 1),
         approved: item.status === 'approved' ? prev.approved : prev.approved + 1,
       }));
-      flashNotice(`已恢复公开 NO.${formatWishNumber(item.wish_number)}`);
+      flashNotice(`已恢复公开 ${formatAdminWishLabel(item)}`);
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
@@ -761,13 +803,13 @@ export default function AdminPage() {
     setListError(null);
     try {
       await deleteAdminWish(item.id);
-      setWishes((prev) => prev.filter((w) => w.id !== item.id));
+      setWishes((prev) => removeWishAndReindex(prev, item));
       setCounts((prev) => ({
         ...prev,
         [item.status]: Math.max(0, prev[item.status] - 1),
       }));
       setConfirmDeleteId(null);
-      flashNotice(`已彻底删除 NO.${formatWishNumber(item.wish_number)}`);
+      flashNotice(`已彻底删除 ${formatAdminWishLabel(item)}`);
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'UNAUTHORIZED') {
         setAuthed(false);
@@ -860,7 +902,7 @@ export default function AdminPage() {
 
       let suffix = '';
       if (res.wish_result?.action === 'hide' && res.wish_result.ok && targetWish) {
-        setWishes((prev) => prev.filter((w) => w.id !== params.wishId));
+        setWishes((prev) => removeWishAndReindex(prev, targetWish));
         setCounts((prev) => ({
           ...prev,
           [targetWish.status]: Math.max(0, prev[targetWish.status] - 1),
@@ -868,7 +910,7 @@ export default function AdminPage() {
         }));
         suffix = '，并已隐藏该条留言';
       } else if (res.wish_result?.action === 'delete' && res.wish_result.ok && targetWish) {
-        setWishes((prev) => prev.filter((w) => w.id !== params.wishId));
+        setWishes((prev) => removeWishAndReindex(prev, targetWish));
         setCounts((prev) => ({
           ...prev,
           [targetWish.status]: Math.max(0, prev[targetWish.status] - 1),
@@ -1655,7 +1697,7 @@ export default function AdminPage() {
                 {wishes.map((item) => {
                   const isBusy = busyId === item.id;
                   const confirmingDelete = confirmDeleteId === item.id;
-                  const no = formatWishNumber(item.wish_number);
+                  const wishLabel = formatAdminWishLabel(item);
                   return (
                     <article
                       key={item.id}
@@ -1665,8 +1707,12 @@ export default function AdminPage() {
                       {/* Top metadata row */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#147FA8]/10 pb-2.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-editorial-num text-[12px] font-medium text-[#147FA8]">
-                            NO.{no}
+                          <span
+                            className={`font-editorial-num text-[12px] font-medium ${
+                              item.status === 'approved' ? 'text-[#147FA8]' : 'text-[#6A8E9E]'
+                            }`}
+                          >
+                            {wishLabel}
                           </span>
                           <span className="font-editorial-meta rounded-full border border-[#147FA8]/18 bg-[#F4FAFC] px-2 py-0.5 text-[10px] text-[#48697B]">
                             {SKIN_LABELS[item.skin]}
@@ -1723,7 +1769,7 @@ export default function AdminPage() {
                               type="button"
                               data-action="confirm-delete"
                               data-wish-id={item.id}
-                              aria-label={`确认删除留言 NO.${no}`}
+                              aria-label={`确认删除留言 ${wishLabel}`}
                               disabled={isBusy}
                               onClick={() => {
                                 void handleDelete(item);
@@ -1755,7 +1801,7 @@ export default function AdminPage() {
                                 type="button"
                                 data-action="restore"
                                 data-wish-id={item.id}
-                                aria-label={`恢复公开留言 NO.${no}`}
+                                aria-label={`恢复公开留言 ${wishLabel}`}
                                 disabled={isBusy}
                                 onClick={() => {
                                   void handleRestore(item);
@@ -1776,7 +1822,7 @@ export default function AdminPage() {
                                     type="button"
                                     data-action="approve"
                                     data-wish-id={item.id}
-                                    aria-label={`通过留言 NO.${no}`}
+                                    aria-label={`通过留言 ${wishLabel}`}
                                     disabled={isBusy}
                                     onClick={() => {
                                       void handleApprove(item);
@@ -1797,7 +1843,7 @@ export default function AdminPage() {
                                     type="button"
                                     data-action="hide"
                                     data-wish-id={item.id}
-                                    aria-label={`隐藏留言 NO.${no}`}
+                                    aria-label={`隐藏留言 ${wishLabel}`}
                                     disabled={isBusy}
                                     onClick={() => {
                                       void handleHide(item);
@@ -1835,7 +1881,7 @@ export default function AdminPage() {
                                   type="button"
                                   data-action="ban-ip"
                                   data-wish-id={item.id}
-                                  aria-label={`封禁留言 NO.${no} 的 IP ${item.client_ip}`}
+                                  aria-label={`封禁留言 ${wishLabel} 的 IP ${item.client_ip}`}
                                   disabled={isBusy}
                                   onClick={() => {
                                     setBanModalError(null);
@@ -1853,7 +1899,7 @@ export default function AdminPage() {
                               type="button"
                               data-action="delete"
                               data-wish-id={item.id}
-                              aria-label={`删除留言 NO.${no}`}
+                              aria-label={`删除留言 ${wishLabel}`}
                               disabled={isBusy}
                               onClick={() => setConfirmDeleteId(item.id)}
                               className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E8B2BA]/90 bg-white px-4 text-[12px] font-medium text-[#A64857] transition-colors hover:bg-[#FDF1F3] disabled:opacity-55"

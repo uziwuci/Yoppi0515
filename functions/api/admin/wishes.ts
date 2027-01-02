@@ -55,9 +55,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         typeof row.client_ip === 'string' && row.client_ip.trim() && row.client_ip !== 'unknown'
           ? row.client_ip.trim()
           : null;
+      const displayNo =
+        filterStatus === 'approved' &&
+        typeof row.display_no === 'number' &&
+        Number.isFinite(row.display_no) &&
+        row.display_no > 0
+          ? row.display_no
+          : null;
       return {
         id: row.id,
-        wish_number: row.id,
+        display_no: displayNo,
+        wish_number: displayNo ?? row.id,
         nickname: isAnonymous ? '' : row.nickname,
         is_anonymous: isAnonymous,
         message: row.message,

@@ -8,6 +8,7 @@ export type WishStatus = 'approved' | 'pending' | 'blocked' | 'hidden';
 
 export interface WishItem {
   id: number;
+  display_no?: number;
   wish_number: number;
   nickname: string;
   is_anonymous?: boolean;
@@ -65,6 +66,7 @@ export interface LikeResponse {
 
 export interface AdminWishItem {
   id: number;
+  display_no?: number | null;
   wish_number: number;
   nickname: string;
   is_anonymous?: boolean;
@@ -192,6 +194,7 @@ export interface CountdownParts {
 }
 
 export interface CardPreviewTarget {
+  display_no?: number;
   wish_number: number;
   nickname: string;
   is_anonymous?: boolean;

@@ -443,7 +443,7 @@ export function WishCard({
   disableActions = false,
 }: WishCardProps) {
   const t = COPY[lang];
-  const no = formatWishNumber(wish.wish_number);
+  const no = formatWishNumber(wish.display_no ?? wish.wish_number);
   const isLive = wish.skin === 'live';
   const isFluctus = wish.skin === 'fluctus';
   const isValigia = wish.skin === 'valigia';

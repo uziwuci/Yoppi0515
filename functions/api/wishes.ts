@@ -5,6 +5,7 @@ import {
   BIRTHDAY_UTC_MS,
   checkOrigin,
   checkRateLimit,
+  countPublicWishes,
   getClientIp,
   insertWishWithOptionalIp,
   isBirthdayUnlocked,
@@ -12,6 +13,7 @@ import {
   jsonResponse,
   loadModerationSettings,
   queryPublicWishes,
+  resolvePublicWishDisplayNo,
   resolveWishModerationOutcome,
   sanitizeText,
   serializeWishRow,
@@ -146,21 +148,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const unlocked = isBirthdayUnlocked(url);
 
   if (outcome.action === 'drop') {
-    // Silent drop: do not insert, return a normal-shaped response without leaking drop state.
-    let nextId = 1;
+    // Silent drop: do not insert, return a normal-shaped response without leaking drop state or raw DB ID gaps.
+    let prospectiveNo = 1;
     try {
-      const nextRow = await env.DB.prepare(
-        'SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM wishes',
-      ).first<{ next_id: number }>();
-      if (nextRow && Number.isFinite(nextRow.next_id) && nextRow.next_id > 0) {
-        nextId = nextRow.next_id;
-      }
+      prospectiveNo = (await countPublicWishes(env.DB)) + 1;
     } catch {
-      nextId = 1;
+      prospectiveNo = 1;
     }
 
     const syntheticRow: WishRow = {
-      id: nextId,
+      id: prospectiveNo,
+      display_no: prospectiveNo,
       nickname: storedNickname,
       message,
       skin,
@@ -197,12 +195,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse({ ok: false, error: 'Failed to persist wish.' }, 500);
     }
 
+    const displayNo = outcome.pending
+      ? (await countPublicWishes(env.DB).catch(() => 0)) + 1
+      : await resolvePublicWishDisplayNo(env.DB, inserted.id);
+
     // Never reveal internal status ('blocked' vs 'pending') or which word matched.
     return jsonResponse(
       {
         ok: true,
         pending: outcome.pending,
-        wish: serializeWishRow(inserted, unlocked),
+        wish: serializeWishRow({ ...inserted, display_no: displayNo }, unlocked),
       },
       201,
     );

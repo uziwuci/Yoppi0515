@@ -475,7 +475,7 @@ export function renderCommemorativeCard(
   if (!ctx) return '';
 
   const palette = SKIN_PALETTES[target.skin];
-  const displayNo = formatWishNumber(target.wish_number);
+  const displayNo = formatWishNumber(target.display_no ?? target.wish_number);
   const effectiveMessage =
     typeof overrideMessage === 'string' && overrideMessage.trim().length > 0
       ? overrideMessage.trim()

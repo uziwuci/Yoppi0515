@@ -65,6 +65,7 @@ export interface WishRow {
   status?: string | null;
   is_hidden?: number | null;
   client_ip?: string | null;
+  display_no?: number | null;
   created_at: string;
 }
 
@@ -84,6 +85,7 @@ export function isAnonymousNickname(value: unknown): boolean {
 
 export interface SerializedWish {
   id: number;
+  display_no: number;
   wish_number: number;
   nickname: string;
   is_anonymous: boolean;
@@ -730,9 +732,14 @@ export function serializeWishRow(row: WishRow, unlocked: boolean): SerializedWis
   const isCapsule = row.is_capsule === 1;
   const sealed = isCapsule && !unlocked;
   const isAnonymous = isAnonymousNickname(row.nickname);
+  const displayNo =
+    typeof row.display_no === 'number' && Number.isFinite(row.display_no) && row.display_no > 0
+      ? row.display_no
+      : row.id;
   return {
     id: row.id,
-    wish_number: row.id,
+    display_no: displayNo,
+    wish_number: displayNo,
     nickname: isAnonymous ? '' : row.nickname,
     is_anonymous: isAnonymous,
     message: sealed ? '' : row.message,
@@ -1368,10 +1375,17 @@ export async function queryPublicWishes(
       const [rowsResult, totalRow] = await Promise.all([
         db
           .prepare(
-            `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
-             FROM wishes
-             WHERE skin = ? AND ${whereSql}
-             ORDER BY id DESC
+            `WITH ranked AS (
+               SELECT
+                 id, nickname, message, skin, is_capsule, likes, status, created_at,
+                 ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS display_no
+               FROM wishes
+               WHERE ${whereSql}
+             )
+             SELECT id, nickname, message, skin, is_capsule, likes, status, created_at, display_no
+             FROM ranked
+             WHERE skin = ?
+             ORDER BY display_no DESC
              LIMIT ? OFFSET ?`,
           )
           .bind(skinFilter, limit, offset)
@@ -1386,10 +1400,16 @@ export async function queryPublicWishes(
     const [rowsResult, totalRow] = await Promise.all([
       db
         .prepare(
-          `SELECT id, nickname, message, skin, is_capsule, likes, status, created_at
-           FROM wishes
-           WHERE ${whereSql}
-           ORDER BY id DESC
+          `WITH ranked AS (
+             SELECT
+               id, nickname, message, skin, is_capsule, likes, status, created_at,
+               ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS display_no
+             FROM wishes
+             WHERE ${whereSql}
+           )
+           SELECT id, nickname, message, skin, is_capsule, likes, status, created_at, display_no
+           FROM ranked
+           ORDER BY display_no DESC
            LIMIT ? OFFSET ?`,
         )
         .bind(limit, offset)
@@ -1408,6 +1428,45 @@ export async function queryPublicWishes(
       return runWithFilter(PUBLIC_APPROVED_SQL);
     }
     throw err;
+  }
+}
+
+export async function resolvePublicWishDisplayNo(
+  db: D1Database,
+  wishId: number,
+): Promise<number> {
+  const runQuery = async (whereSql: string) =>
+    db
+      .prepare(
+        `WITH ranked AS (
+           SELECT id, ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS display_no
+           FROM wishes
+           WHERE ${whereSql}
+         )
+         SELECT display_no FROM ranked WHERE id = ? LIMIT 1`,
+      )
+      .bind(wishId)
+      .first<{ display_no: number }>();
+
+  try {
+    const row = await runQuery(PUBLIC_VISIBLE_SQL);
+    if (row && Number.isFinite(row.display_no) && row.display_no > 0) {
+      return row.display_no;
+    }
+  } catch (err) {
+    if (isMissingHiddenColumnError(err)) {
+      const row = await runQuery(PUBLIC_APPROVED_SQL);
+      if (row && Number.isFinite(row.display_no) && row.display_no > 0) {
+        return row.display_no;
+      }
+    }
+  }
+
+  try {
+    const total = await countPublicWishes(db);
+    return Math.max(1, total);
+  } catch {
+    return 1;
   }
 }
 
@@ -1525,16 +1584,26 @@ export async function queryAdminWishes(
           ? "status = 'pending'"
           : "status = 'blocked'";
 
-    const rowsResult = await db
-      .prepare(
-        `SELECT id, nickname, message, skin, is_capsule, likes, ${statusExpr}, ${hiddenExpr}, ${ipExpr}, created_at
-         FROM wishes
-         WHERE ${whereClause}
-         ORDER BY id DESC
-         LIMIT ? OFFSET ?`,
-      )
-      .bind(limit, offset)
-      .all<WishRow>();
+    const rowsSql =
+      filterStatus === 'approved'
+        ? `WITH ranked AS (
+             SELECT
+               id, nickname, message, skin, is_capsule, likes, ${statusExpr}, ${hiddenExpr}, ${ipExpr}, created_at,
+               ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS display_no
+             FROM wishes
+             WHERE ${whereClause}
+           )
+           SELECT id, nickname, message, skin, is_capsule, likes, status, is_hidden, client_ip, display_no, created_at
+           FROM ranked
+           ORDER BY display_no DESC
+           LIMIT ? OFFSET ?`
+        : `SELECT id, nickname, message, skin, is_capsule, likes, ${statusExpr}, ${hiddenExpr}, ${ipExpr}, NULL AS display_no, created_at
+           FROM wishes
+           WHERE ${whereClause}
+           ORDER BY id DESC
+           LIMIT ? OFFSET ?`;
+
+    const rowsResult = await db.prepare(rowsSql).bind(limit, offset).all<WishRow>();
 
     return {
       rows: rowsResult.results ?? [],

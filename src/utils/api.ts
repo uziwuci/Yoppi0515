@@ -69,14 +69,20 @@ function saveDemoState(state: LocalDemoState): void {
   }
 }
 
-function serializeDemoWish(wish: StoredMockWish, unlocked: boolean): WishItem {
+function serializeDemoWish(
+  wish: StoredMockWish,
+  unlocked: boolean,
+  displayNo?: number,
+): WishItem {
   const sealed = wish.is_capsule && !unlocked;
   const trimmedNick = wish.nickname.trim();
   const isAnonymous =
     Boolean(wish.is_anonymous) || trimmedNick.length === 0 || trimmedNick === '__ANONYMOUS__';
+  const resolvedNo = typeof displayNo === 'number' && displayNo > 0 ? displayNo : wish.id;
   return {
     id: wish.id,
-    wish_number: wish.id,
+    display_no: resolvedNo,
+    wish_number: resolvedNo,
     nickname: isAnonymous ? '' : wish.nickname,
     is_anonymous: isAnonymous,
     message: sealed ? '' : wish.message,
@@ -214,15 +220,25 @@ function demoFetchWishes(params: {
 }): WishesResponse {
   const state = loadDemoState();
   const unlocked = params.preview || Date.now() >= BIRTHDAY_UTC_MS;
+  const rankedAsc = [...state.wishes].sort((a, b) => {
+    const cmp = a.created_at.localeCompare(b.created_at);
+    return cmp !== 0 ? cmp : a.id - b.id;
+  });
+  const displayNoById = new Map<number, number>();
+  rankedAsc.forEach((item, idx) => {
+    displayNoById.set(item.id, idx + 1);
+  });
   const filtered =
     params.skin === 'all'
       ? state.wishes
       : state.wishes.filter((item) => item.skin === params.skin);
-  const sorted = [...filtered].sort((a, b) => b.id - a.id);
+  const sorted = [...filtered].sort(
+    (a, b) => (displayNoById.get(b.id) ?? 0) - (displayNoById.get(a.id) ?? 0),
+  );
   const offset = (params.page - 1) * params.limit;
   const pageItems = sorted
     .slice(offset, offset + params.limit)
-    .map((item) => serializeDemoWish(item, unlocked));
+    .map((item) => serializeDemoWish(item, unlocked, displayNoById.get(item.id)));
   return {
     ok: true,
     wishes: pageItems,
@@ -255,7 +271,7 @@ function demoCreateWish(payload: CreateWishPayload, preview: boolean): CreateWis
   return {
     ok: true,
     pending: false,
-    wish: serializeDemoWish(newWish, unlocked),
+    wish: serializeDemoWish(newWish, unlocked, state.wishes.length),
   };
 }
 

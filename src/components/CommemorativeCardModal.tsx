@@ -78,7 +78,7 @@ export function CommemorativeCardModal({
 
   if (!target) return null;
 
-  const no = formatWishNumber(target.wish_number);
+  const no = formatWishNumber(target.display_no ?? target.wish_number);
   const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
     t.cardShareText(no),
   )}`;

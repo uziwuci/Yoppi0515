@@ -60,7 +60,12 @@ export function AdminBanConfirmModal({
   if (!wish || !wish.client_ip || typeof document === 'undefined') return null;
 
   const targetIp = wish.client_ip;
-  const no = formatWishNumber(wish.wish_number);
+  const wishLabel =
+    wish.status === 'approved' &&
+    typeof wish.display_no === 'number' &&
+    wish.display_no > 0
+      ? `NO.${formatWishNumber(wish.display_no)}`
+      : `#${wish.id}`;
   const canHide = hiddenReady && wish.status !== 'hidden';
 
   const handleSubmit = async (e: FormEvent) => {
@@ -147,7 +152,7 @@ export function AdminBanConfirmModal({
             </div>
             <div className="mt-2.5 border-t border-[#147FA8]/12 pt-2.5 text-[12px] text-[#28485C]">
               <p className="text-[11px] text-[#6A8E9E]">
-                关联留言 NO.{no} · {resolveWishAuthor(wish, 'zh')}
+                关联留言 {wishLabel} · {resolveWishAuthor(wish, 'zh')}
               </p>
               <p className="mt-1 line-clamp-3 whitespace-pre-line break-words leading-relaxed">
                 {wish.message}
